@@ -997,14 +997,26 @@ function indexar(d) {
 }
 const fmtCargas = (c, drops) => `<b>${fmtKg(c)} kg</b>${(drops || []).map(x => ' → ' + fmtKg(num(x))).join('')}`;
 const minuscula = t => t ? t.charAt(0).toLowerCase() + t.slice(1) : '';
+// Detalhe que só repete o nome do exercício ("Supino inclinado…" + 📐 Inclinado, "Abdominal boxeador" + "Boxeador") não aparece.
+const PAL_VAZIAS = new Set(['com', 'de', 'do', 'da', 'na', 'no', 'em', 'e', 'o', 'a', 'os', 'as']);
+const palavrasDe = s => sem(s).split(/[^a-z0-9+°]+/).filter(w => w && !PAL_VAZIAS.has(w)).map(w => w.replace(/s$/, ''));
+function repeteNome(txt, nome) {
+  const p = palavrasDe(txt); if (!p.length) return false;
+  const n = palavrasDe(nome);
+  return p.every(w => n.some(x => x === w || (w.length > 3 && x.startsWith(w.replace(/[oa]$/, '')))));
+}
+const pegadaVis = it => it.pegada && !repeteNome(it.pegada, it.exercicio) ? it.pegada : '';
+/** Inclinação da ficha que repete o nome some; a escolhida por você neste treino sempre aparece. */
+const inclFichaVis = it => it.inclFicha && !repeteNome(it.inclFicha, it.exercicio) ? it.inclFicha : '';
+const inclVis = it => it.inclinacao || inclFichaVis(it);
 /** Etiquetas do card fechado: método, inclinação, pegada/equipamento e descanso. */
 function tagsItem(it) {
   const t = [];
   const met = it.metodo || '';
   if (it.tecnica || met) t.push(`<span class="tag m">⚡ ${it.tecnica ? `<b>${esc(it.tecnica)}</b>${met ? ' ' + esc(minuscula(met)) : ''}` : esc(met)}</span>`);
-  const fi = it.inclFicha || '', uso = it.inclinacao || '';
+  const fi = inclFichaVis(it), uso = it.inclinacao || '';
   if (fi || uso) t.push(`<span class="tag i">📐 ${uso && fi && uso !== fi ? `${esc(fi)} · você <b>${esc(uso)}</b>` : esc(uso || fi)}</span>`);
-  if (it.pegada) t.push(`<span class="tag p">✋ ${esc(it.pegada)}</span>`);
+  if (pegadaVis(it)) t.push(`<span class="tag p">✋ ${esc(pegadaVis(it))}</span>`);
   if (it.descanso) t.push(`<span class="tag">⏱ ${esc(it.descanso)}s</span>`);
   return t.length ? `<div class="tags">${t.join('')}</div>` : '';
 }
@@ -1622,12 +1634,12 @@ const ehDrop = it => /drop/i.test(`${it.tecnica || ''} ${it.metodo || ''}`);
 function chipsFoco(it) {
   const t = [];
   if (it.tecnica || it.metodo) t.push(`<span class="tag m">⚡ ${esc(it.tecnica || it.metodo)}</span>`);
-  const incl = it.inclinacao || it.inclFicha;
+  const incl = inclVis(it);
   if (incl) t.push(`<span class="tag i">📐 ${esc(incl)}</span>`);
-  if (it.pegada) t.push(`<span class="tag p">✋ ${esc(it.pegada)}</span>`);
+  if (pegadaVis(it)) t.push(`<span class="tag p">✋ ${esc(pegadaVis(it))}</span>`);
   return t.length ? `<div class="chips">${t.join('')}</div>` : '';
 }
-const obsLimpa = it => String(it.obsFicha || '').replace(/^\((.*)\)$/, '$1').trim();
+const obsLimpa = it => { const o = String(it.obsFicha || '').replace(/^\((.*)\)$/, '$1').trim(); return repeteNome(o, it.exercicio) ? '' : o; };
 /** Tracinhos das séries com o tempo de cada uma embaixo. */
 function segsFoco(it) {
   const total = num(it.seriesTotal) || 0, ser = it.serT || [], n = ser.length, exec = emExecucao(it);
@@ -1867,7 +1879,7 @@ function listaHtml() {
     if (it.feito) linha = linhaItem(k);
     else {
       const n = (it.serT || []).length;
-      const info = [it.tecnica || it.metodo, it.inclinacao || it.inclFicha, it.pegada].filter(Boolean).map(esc).join(' · ');
+      const info = [it.tecnica || it.metodo, inclVis(it), pegadaVis(it)].filter(Boolean).map(esc).join(' · ');
       linha = agoraK ? ['Agora', n ? `${n}ª de ${it.seriesTotal || '?'} feita` : '', info].filter(Boolean).join(' · ') : info || esc(obsLimpa(it)) || '';
     }
     return `<div class="lrow ${it.feito ? 'feito' : ''} ${agoraK ? 'agora' : ''}">
@@ -1892,9 +1904,9 @@ function escolherDaLista(k) {
 function chipsItem(it) {
   const t = [];
   if (it.tecnica || it.metodo) t.push(`<span class="tag m">⚡ ${esc(it.tecnica || it.metodo)}</span>`);
-  const incl = it.inclinacao || it.inclFicha;
+  const incl = inclVis(it);
   if (incl) t.push(`<span class="tag i">📐 ${esc(incl)}</span>`);
-  if (it.pegada) t.push(`<span class="tag p">✋ ${esc(it.pegada)}</span>`);
+  if (pegadaVis(it)) t.push(`<span class="tag p">✋ ${esc(pegadaVis(it))}</span>`);
   if (it.descanso) t.push(`<span class="tag">⏱ ${esc(it.descanso)}s</span>`);
   return t.length > 3 ? t.slice(0, 2).join('') + `<span class="tag mais">+${t.length - 2}</span>` : t.join('');
 }
@@ -1961,11 +1973,11 @@ function detalheHtml(i) {
   const ult = ultimoReg(it.exercicio, sid), rec = recordeSem(it.exercicio, sid), sr = seriesReps(it);
   const f0 = fotoDe(it.exercicio, 0), f1 = fotoDe(it.exercicio, 1);
   const sub = [gTag(it.grupo), sr ? esc(sr) : '', ult ? `últ. ${fmtCargas(ult.carga, ult.dropsArr)}` : 'primeira vez', rec != null ? `🏆 <b>${fmtKg(rec)}</b>` : ''].filter(Boolean).join(' · ');
-  const obsFicha = String(it.obsFicha || '').replace(/^\((.*)\)$/, '$1').trim();
+  const obsFicha = obsLimpa(it), pegada = pegadaVis(it);
   const opcoesIncl = [...new Set([it.inclFicha, ...INCLINACOES].filter(Boolean))];
   const inclAtual = it.inclinacao || it.inclFicha, met = it.metodo || '', drops = it.drops || [];
   const verIncl = inclAtual || it.verIncl;
-  const temComo = it.tecnica || met || verIncl || it.pegada || it.descanso || obsFicha;
+  const temComo = it.tecnica || met || verIncl || pegada || it.descanso || obsFicha;
   return `<div class="grab"></div>
     <div class="dh"><div style="flex:1; min-width:0"><h2>${esc(it.exercicio)}</h2><div class="small muted">${sub}</div></div>
       <button class="ico-btn" onclick="fecharDetalhe()" aria-label="Fechar">✕</button></div>
@@ -1976,7 +1988,7 @@ function detalheHtml(i) {
     ${it.tecnica || met ? `<div class="como">⚡ <span>${it.tecnica ? `<b>${esc(it.tecnica)}</b>${met ? ' · ' + esc(minuscula(met)) : ''}` : esc(met)}</span></div>` : ''}
     ${verIncl ? `<div class="incl"><div class="small">📐 Inclinação${it.inclFicha ? ` <span class="muted">· ficha ${esc(it.inclFicha)}</span>` : ''}</div>
       <div class="opcoes">${opcoesIncl.map(o => `<button class="chip ${inclAtual === o ? 'on' : ''}" onclick="escolherIncl(${i}, ${jsArg(o)})">${esc(o)}</button>`).join('')}</div></div>` : ''}
-    ${it.pegada || it.descanso ? `<div class="pd">${it.pegada ? `<span class="tag p">✋ ${esc(it.pegada)}</span>` : ''}${it.descanso ? `<span class="tag">⏱ Descanso ${esc(it.descanso)}s</span>` : ''}</div>` : ''}
+    ${pegada || it.descanso ? `<div class="pd">${pegada ? `<span class="tag p">✋ ${esc(pegada)}</span>` : ''}${it.descanso ? `<span class="tag">⏱ Descanso ${esc(it.descanso)}s</span>` : ''}</div>` : ''}
     ${obsFicha ? `<div class="small">📝 ${esc(obsFicha)}</div>` : ''}
     <div class="sec">${f.id ? 'Neste treino' : 'Hoje'}</div>
     <div class="campo"><span>Carga</span>${stepperCarga(i)}</div>
@@ -2608,7 +2620,7 @@ function telaFichas() {
             <div class="row"><b>${esc(d.dia)}</b><span class="muted">— ${esc(d.foco)}</span><span class="spacer"></span>
               <button class="btn small primary" onclick="treinarDia(${fj}, ${JSON.stringify(d.dia).replace(/"/g, '&quot;')})">Treinar</button></div>
             <table class="t" style="margin-top:6px">
-              ${d.itens.map(i => `<tr><td><span class="gdot" style="${gStyle(i.grupo)}; margin-right:6px"></span>${esc(i.exercicio)}${tagsItem({ tecnica: i.tecnica, metodo: i.metodo, inclFicha: i.inclinacao, pegada: i.pegada, descanso: i.descanso })}${i.obs ? `<div class="small muted" style="margin-top:4px">📝 ${esc(i.obs)}</div>` : ''}</td>
+              ${d.itens.map(i => `<tr><td><span class="gdot" style="${gStyle(i.grupo)}; margin-right:6px"></span>${esc(i.exercicio)}${tagsItem({ exercicio: i.exercicio, tecnica: i.tecnica, metodo: i.metodo, inclFicha: i.inclinacao, pegada: i.pegada, descanso: i.descanso })}${i.obs && !repeteNome(i.obs, i.exercicio) ? `<div class="small muted" style="margin-top:4px">📝 ${esc(i.obs)}</div>` : ''}</td>
                 <td class="num small">${esc(seriesReps(i))}</td></tr>`).join('')}
             </table></div>`).join('')}` : ''}
       </div>`;
