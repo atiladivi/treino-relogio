@@ -419,6 +419,17 @@ body.modo-foco #toast { bottom: calc(18px + env(safe-area-inset-bottom)); } /* p
 .foco .fh .thumb::after { content: '▶'; position: absolute; right: -5px; bottom: -5px; width: 20px; height: 20px; border-radius: 50%;
   background: var(--surface-2); border: 2px solid var(--bg); color: var(--ink); font-size: 8px; display: grid; place-items: center; padding-left: 1px; }
 .foco .fh .fn { flex: 1; min-width: 0; }
+.foco .fh .fb { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.foco .tr-no { color: var(--t-m); font-weight: 600; }
+/* painel ⇄ Trocar */
+.troca-sheet .sec { margin-top: 4px; }
+.tr-op { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; font: inherit; margin-bottom: 6px; min-height: 60px; }
+.tr-op:active { background: var(--accent-soft); }
+.tr-op img, .tr-op .tr-sf { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; background: var(--surface-2); }
+.tr-op .tr-sf { display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; background: var(--gc, var(--ink-3)); }
+.tr-op .tr-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.tr-op .tr-t b { font-size: 15px; } .tr-op .tr-t small { font-size: 12px; color: var(--ink-3); }
 .foco h2 { margin: 0; font-size: 23px; line-height: 1.15; }
 .foco .sub { font-size: 14px; color: var(--ink-2); margin-top: 3px; }
 .foco .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -830,6 +841,45 @@ const FOTOS = {
   "Abdominal rolinho": "Ab_Roller",
 };
 const fotoDe = (ex, n = 0) => FOTOS[ex] ? `${FOTO_BASE}${FOTOS[ex]}/${n}.jpg` : null;
+// Substitutos ("⇄ Trocar"): exercícios que trabalham a MESMA parte do músculo. Um exercício pode estar em mais de uma função.
+const FUNCOES = {
+  'Supino reto': ['Supino reto barra', 'Supino reto com halteres', 'Supino reto articulado', 'Supino Freemotion', 'Supino fechado máquina', 'Flexão de braço'],
+  'Supino inclinado': ['Supino inclinado barra / Smith', 'Supino inclinado com halteres', 'Supino inclinado articulado / unilateral'],
+  'Peito inferior': ['Supino declinado', 'Paralelas'],
+  'Crucifixo (abertura do peito)': ['Crucifixo com halteres', 'Crucifixo inclinado com halteres', 'Crucifixo inclinado unilateral + simultâneo',
+    'Crucifixo articulado / peck deck', 'Cross over', 'Cross over polia baixa'],
+  'Puxada vertical': ['Puxada alta frente (aberta)', 'Puxada alta supinada (invertida)', 'Puxada triângulo / alça', 'Puxada alta (por trás)',
+    'Puxada alta romana', 'Puxada articulada unilateral', 'Barra fixa'],
+  'Remada': ['Remada cavalinho', 'Remada baixa', 'Remada baixa triângulo', 'Remada baixa aberta invertida', 'Remada unilateral com halter',
+    'Remada articulada / máquina', 'Remada curvada pronada', 'Remada curvada supinada'],
+  'Pulldown / pullover': ['Pulldown', 'Pullover'],
+  'Desenvolvimento': ['Desenvolvimento máquina', 'Desenvolvimento com halteres', 'Desenvolvimento Arnold', 'Desenvolvimento no Smith', 'Desenvolvimento no Smith (por trás)'],
+  'Elevação lateral': ['Elevação lateral com halteres', 'Elevação lateral no cabo', 'Elevação lateral sentado', 'Remada alta'],
+  'Elevação frontal': ['Elevação frontal com halteres', 'Elevação frontal com barra', 'Elevação frontal no cabo', 'Elevação frontal cruzada', 'Elevação frontal com anilha'],
+  'Posterior de ombro': ['Crucifixo invertido', 'Posterior de ombro no cabo', 'Posterior de ombro (crucifixo invertido / cabo)', 'Facepull'],
+  'Trapézio': ['Encolhimento (trapézio)'],
+  'Manguito rotador': ['Manguito rotador', 'Manguito rotador (rotação externa)', 'Manguito rotador (rotação interna)'],
+  'Rosca (bíceps)': ['Rosca direta (barra)', 'Rosca direta no cabo', 'Rosca alternada', 'Rosca Scott', 'Rosca concentrada', 'Rosca 21'],
+  'Rosca martelo / pegada neutra': ['Rosca martelo', 'Rosca direta no cabo (corda)'],
+  'Tríceps na polia': ['Tríceps corda', 'Tríceps polia (barra)', 'Tríceps invertido', 'Tríceps coice', 'Tríceps polia + francês (bi-set)'],
+  'Tríceps acima da cabeça / deitado': ['Tríceps testa', 'Tríceps testa no cabo', 'Tríceps francês'],
+  'Mergulho (tríceps)': ['Tríceps banco (articulado)', 'Tríceps banco (livre)', 'Paralelas'],
+  'Agachamento / leg (quadríceps)': ['Leg press 45°', 'Leg horizontal', 'Leg horizontal unilateral', 'Agachamento livre', 'Agachamento hack',
+    'Agachamento no Smith', 'Agachamento no articulado', 'Agachamento peso corporal', 'Passada / afundo'],
+  'Extensora (quadríceps isolado)': ['Cadeira extensora', 'Cadeira extensora + passada (bi-set)'],
+  'Flexora (posterior de coxa)': ['Mesa flexora', 'Cadeira flexora', 'Flexora em pé'],
+  'Stiff / terra (posterior e glúteo)': ['Stiff', 'Levantamento terra', 'Levantamento terra sumô', 'Leg press (ênfase posterior)'],
+  'Glúteo': ['Elevação pélvica', 'Elevação pélvica (máquina)', 'Abdutora'],
+  'Adutores': ['Adutora', 'Agachamento sumô'],
+  'Panturrilha': ['Panturrilha em pé', 'Panturrilha sentado', 'Panturrilha no banco (lento)', 'Panturrilha (bi-set leg + em pé)'],
+  'Lombar': ['Hiperextensão lombar'],
+  'Abdominal supra': ['Abdominal (outros)', 'Abdominal supra com halter', 'Abdominal no banco declinado', 'Abdominal no cabo', 'Abdominal máquina'],
+  'Abdominal infra': ['Abdominal nas paralelas', 'Abdominal remador'],
+  'Oblíquos': ['Abdominal oblíquo / lateral', 'Abdominal twist', 'Abdominal canivete unilateral', 'Abdominal boxeador'],
+  'Core (estabilidade)': ['Prancha', 'Abdominal rolinho'],
+};
+/** Funções de um exercício e os substitutos (mesma função, sem ele mesmo). */
+const funcoesDe = ex => Object.keys(FUNCOES).filter(k => FUNCOES[k].includes(ex));
 const jsArg = v => esc(JSON.stringify(v));
 // padrão: 4 × 12 · 4 × 8 a 12 · 4 × 12, 12, 10, 8 · 6 × (10 + 10) · 3 × até a falha · 4 × 60 s
 const seriesReps = i => i.series && i.reps ? `${i.series} × ${i.reps}` : i.series ? `${i.series} séries` : i.reps ? (/^\d+$/.test(i.reps) ? `${i.reps} reps` : String(i.reps)) : '';
@@ -1605,7 +1655,8 @@ function telaFoco() {
     <button class="btn ghost" onclick="abrirLista()">Ver a lista</button></div>`;
   const it = f.itens[i], n = (it.serT || []).length, total = num(it.seriesTotal) || null;
   const exec = emExecucao(it), e = estadoAtual(f), desc = e.tipo === 'desc' && e.i === i;
-  const sub = [seriesReps(it), it.descanso ? `descanso ${esc(it.descanso)} s` : ''].filter(Boolean).join(' · ');
+  const sub = [seriesReps(it), it.descanso ? `descanso ${esc(it.descanso)} s` : '',
+    it.substituiu ? `<span class="tr-no">⇄ no lugar de ${esc(it.substituiu)}</span>` : ''].filter(Boolean).join(' · ');
   // como fazer: o detalhe do método (quando a técnica já virou etiqueta) + a observação da ficha
   const obs = [it.tecnica && it.metodo ? it.metodo : '', obsLimpa(it)].filter(Boolean).join(' · ');
   // faixa do tempo: execução, descanso (com −15/+15 s) ou pronto para a próxima
@@ -1635,7 +1686,8 @@ function telaFoco() {
     ${faixaFoco(i)}
     <div class="fh">
       <div class="fn"><h2>${esc(it.exercicio)}</h2>${sub ? `<div class="sub">${sub}</div>` : ''}</div>
-      <button class="btn small" onclick="abrirDetalhe(${i})">Detalhes</button></div>
+      <div class="fb">${n ? '' : `<button class="btn small" onclick="abrirTroca(${i})" aria-label="Trocar por outro exercício">⇄ Trocar</button>`}
+      <button class="btn small" onclick="abrirDetalhe(${i})">Detalhes</button></div></div>
     ${chipsFoco(it)}
     ${obs ? `<p class="obsf">${esc(obs)}</p>` : ''}
     ${banda}
@@ -2036,6 +2088,80 @@ function adicionarEx(nome) {
   document.getElementById('ex-' + (S.form.itens.length - 1))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   abrirDetalhe(S.form.itens.length - 1);
 }
+// ---------------------------------------------------------------- ⇄ Trocar exercício (só no treino de hoje)
+/** Painel de troca: os que você já usou no lugar deste, os da mesma função (mesma parte do músculo) e uma busca. */
+function abrirTroca(i) {
+  fecharTroca(); fecharDetalhe(); fecharLista();
+  if (!S.form || !S.form.itens[i]) return;
+  S.troca = i; S.trocaQ = '';
+  const bg = document.createElement('div');
+  bg.className = 'sheet det-sheet troca-sheet'; bg.id = 'troca';
+  bg.innerHTML = `<div class="painel" role="dialog" aria-modal="true" aria-label="Trocar exercício">${trocaHtml(i)}</div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) fecharTroca(); });
+  document.body.appendChild(bg);
+}
+function fecharTroca() { S.troca = null; document.getElementById('troca')?.remove(); }
+function redesenharTrocaLista() {
+  const el = document.getElementById('troca-l'); if (el && S.troca != null) el.innerHTML = trocaLista(S.troca);
+}
+function trocaHtml(i) {
+  const it = S.form.itens[i], base = it.substituiu || it.exercicio;
+  return `<div class="grab"></div>
+    <div class="dh"><div style="flex:1; min-width:0"><h2>Trocar ${esc(base)}</h2>
+      <div class="small muted">Só no treino de hoje · a ficha continua igual</div></div>
+      <button class="ico-btn" onclick="fecharTroca()" aria-label="Fechar">✕</button></div>
+    ${it.substituiu ? `<button class="btn" onclick="desfazerTroca(${i})">↺ Voltar para ${esc(it.substituiu)}</button>` : ''}
+    <input type="search" class="guia-busca" placeholder="Buscar outro exercício" aria-label="Buscar outro exercício"
+      oninput="S.trocaQ = this.value; redesenharTrocaLista()">
+    <div id="troca-l">${trocaLista(i)}</div>`;
+}
+function trocaLista(i) {
+  const f = S.form, it = f.itens[i], base = it.substituiu || it.exercicio;
+  // fora: o próprio e os que já estão no treino de hoje (o mesmo nome duas vezes misturaria o histórico)
+  const noTreino = new Set(f.itens.map(x => x.exercicio).concat(base));
+  const ok = n => !noTreino.has(n) && n !== it.exercicio;
+  const linha = n => {
+    const ult = ultimoReg(n), ft = fotoDe(n, 0), g = X.grupoDe.get(n) || '';
+    return `<button class="tr-op" onclick="trocarEx(${i}, ${jsArg(n)})">
+      ${ft ? `<img src="${ft}" alt="" loading="lazy">` : `<span class="tr-sf" style="${gStyle(g)}">${esc((g || '?').slice(0, 1))}</span>`}
+      <span class="tr-t"><b>${esc(n)}</b><small>${ult && ult.carga != null ? `últ. ${fmtCargas(ult.carga, ult.dropsArr)} · ${dataCurta(ult.data)}` : 'nunca feito no app'}</small></span></button>`;
+  };
+  const q = sem(S.trocaQ).trim();
+  if (q) {
+    const r = S.d.exercicios.map(e => e.exercicio).filter(n => ok(n) && sem(n).includes(q)).sort((a, b) => a.localeCompare(b));
+    return r.length ? `<div class="sec">Busca</div>${r.map(linha).join('')}` : '<p class="muted small">Nenhum exercício com esse nome.</p>';
+  }
+  // já usados no lugar deste (do mais recente para o mais antigo)
+  const usados = [];
+  [...S.d.registros].sort((a, b) => String(b.data).localeCompare(String(a.data)))
+    .forEach(r => { if (r.substituiu === base && ok(r.exercicio) && !usados.includes(r.exercicio)) usados.push(r.exercicio); });
+  const fs = funcoesDe(base);
+  let h = usados.length ? `<div class="sec">Você já usou no lugar</div>${usados.map(linha).join('')}` : '';
+  fs.forEach(fn => {
+    const ns = FUNCOES[fn].filter(n => ok(n) && !usados.includes(n));
+    if (ns.length) h += `<div class="sec">Mesma função · ${esc(fn)}</div>${ns.map(linha).join('')}`;
+  });
+  if (!h) h = `<p class="muted small">Nenhum substituto cadastrado para ${esc(base)}. Use a busca acima.</p>`;
+  return h;
+}
+/** Troca o exercício só neste treino: mantém séries, reps, descanso e método da ficha; carga e histórico são do novo. */
+function trocarEx(i, nome) {
+  const f = S.form, it = f.itens[i];
+  if (!it || (it.serT || []).length) return toast('Desfaça as séries antes de trocar');
+  const orig = it.orig || JSON.parse(JSON.stringify(it));
+  const novo = novoItem({ exercicio: nome, grupo: X.grupoDe.get(nome) || it.grupo, series: orig.series, reps: orig.reps, tecnica: orig.tecnica,
+    descanso: it.descanso, metodo: orig.metodo }, orig.extra);
+  novo.seriesTotal = orig.seriesTotal; novo.substituiu = orig.exercicio; novo.orig = orig;
+  f.itens[i] = novo;
+  fecharTroca(); salvarRascunho(); redesenharCard(i);
+  toast(`${nome} no lugar de ${orig.exercicio}`);
+}
+function desfazerTroca(i) {
+  const f = S.form, it = f.itens[i];
+  if (!it || !it.orig || (it.serT || []).length) return;
+  f.itens[i] = it.orig;
+  fecharTroca(); salvarRascunho(); redesenharCard(i);
+}
 function removerEx(i) { fecharDetalhe(); S.form.itens.splice(i, 1); S.form.aberto = null; salvarRascunho(); render(); }
 async function descartar() {
   if (!emPrevia() && !await confirmar(S.form.id ? 'Descartar as alterações deste treino?' : S.form.idSalvo ? 'Descartar o que fez depois de retomar? O treino fica como estava quando foi concluído.' : 'Descartar este treino sem salvar?',
@@ -2099,7 +2225,8 @@ async function salvarUmaVez(semPerguntar) {
     id: f.id || f.idSalvo || f.idNovo || null, data: f.data, ficha: f.ficha, dia: f.dia, foco: f.foco, obs: f.obs,
     tempo: tempos ? tempos.sessao : (f.tempoFixo || null),
     itens: f.itens.map((i, n) => ({ tempo: tempos ? tempos.itens[n] : (i.tempoFixo || null), ordem: n + 1, exercicio: i.exercicio, grupo: i.grupo, carga: i.feito ? num(i.carga) : null, feito: i.feito, obs: i.obs, ajuste: i.ajuste,
-      drops: (i.drops || []).map(num).filter(x => x != null && x > 0), inclinacao: i.inclinacao || '', seriesKR: i.feito ? krs[n] : [] })),
+      drops: (i.drops || []).map(num).filter(x => x != null && x > 0), inclinacao: i.inclinacao || '', seriesKR: i.feito ? krs[n] : [],
+      substituiu: i.substituiu || '' })),
   };
   telaGravando('gravando', f.id ? 'Salvando alterações…' : 'Gravando treino…', 'Leva alguns segundos. Não feche o app.');
   try {
@@ -2233,7 +2360,7 @@ function cardSessao(s) {
         ${regs.map(r => {
           const dif = r.feito && r.carga != null && r.ant != null ? r.carga - r.ant : null;
           return `<tr class="${r.feito ? '' : 'muted'}">
-            <td><span class="gdot" style="${gStyle(r.grupo)}; margin-right:6px"></span>${esc(r.exercicio)}${r.pr ? ' <span class="badge gold">🏆</span>' : ''}${r.ajuste || r.inclinacao || r.obs ? `<div class="small muted">${[r.ajuste ? 'ajuste ' + esc(r.ajuste) : '', r.inclinacao ? '📐 ' + esc(r.inclinacao) : '', esc(r.obs)].filter(Boolean).join(' · ')}</div>` : ''}${linhaTempoEx(r, s)}</td>
+            <td><span class="gdot" style="${gStyle(r.grupo)}; margin-right:6px"></span>${esc(r.exercicio)}${r.pr ? ' <span class="badge gold">🏆</span>' : ''}${r.substituiu ? `<div class="small muted">⇄ no lugar de ${esc(r.substituiu)}</div>` : ''}${r.ajuste || r.inclinacao || r.obs ? `<div class="small muted">${[r.ajuste ? 'ajuste ' + esc(r.ajuste) : '', r.inclinacao ? '📐 ' + esc(r.inclinacao) : '', esc(r.obs)].filter(Boolean).join(' · ')}</div>` : ''}${linhaTempoEx(r, s)}</td>
             <td class="num">${r.feito ? (r.carga != null ? fmtKg(r.carga) + ' kg' + r.dropsArr.map(x => ' → ' + fmtKg(x)).join('') : 'feito') : 'não fez'}</td>
             <td class="num ${dif > 0 ? 'up' : dif < 0 ? 'down' : 'muted'}">${dif == null ? '' : dif === 0 ? '=' : (dif > 0 ? '▲ +' : '▼ ') + fmtKg(dif)}</td>
           </tr>`;
@@ -2266,6 +2393,7 @@ async function editarSessao(id) {
       it.drops = r.dropsArr.slice(); it.inclinacao = r.inclinacao ? String(r.inclinacao) : '';
       const kr0 = x => ({ kg: x.kg == null ? '' : x.kg, reps: x.reps == null ? '' : x.reps });
       it.plan = (r.kr || []).map(x => x.ex ? { ...kr0(x), ex: x.ex.map(kr0) } : kr0(x));
+      if (r.substituiu) it.substituiu = String(r.substituiu);
       it.tempoFixo = { nSeries: r.nSeries, tempoEx: r.tempoEx, execSeg: r.execSeg, descSeg: r.descSeg, tempos: r.tempos, fc: r.fcSeries || '' };
       return it;
     }),
