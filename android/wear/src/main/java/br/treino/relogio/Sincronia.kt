@@ -214,7 +214,8 @@ object Sincronia {
             if (paradoDesde == 0L) paradoDesde = agora
             if (agora - avisouParado >= 120000) { avisouParado = agora; flashDesde = agora; return Alerta.PARADO }
         }
-        if (treino && e!!.optString("modo") == "desc" && !e.optBoolean("pausado")) {
+        // troca de aparelho não é descanso: sem meta, sem vibração
+        if (treino && e!!.optString("modo") == "desc" && !e.optBoolean("troca") && !e.optBoolean("pausado")) {
             val alvo = e.optLong("alvo") * 1000; val desde = e.optLong("desde"); val dt = agora - desde
             if (alvo > 0 && dt >= alvo && dt < alvo + 15000 && bipou != desde) {
                 bipou = desde; flashDesde = agora; return Alerta.DESCANSO
@@ -231,7 +232,7 @@ object Sincronia {
 
     /** O que a tela mostra (desenho do mockup claude.ai/artifact/LcLXFGQspEKgsC5AmMkQHd). */
     class Visual {
-        var fase = 0             // 0 sem treino/fim/espera, 1 série, 2 descanso, 3 descanso estourado, 4 primeiro/próximo
+        var fase = 0             // 0 sem treino/fim/espera, 1 série, 2 descanso, 3 descanso estourado, 4 primeiro, 5 troca de exercício
         var rot = ""; var nome = ""; var t = "—"; var sub = ""
         var aviso = false        // sub é um aviso (rede / celular parado): amarelo
         var arco = 0f            // 0..1 (parte cheia do arco da borda)
@@ -278,7 +279,11 @@ object Sincronia {
                         val troca = e.optBoolean("troca")
                         v.feitas = serie
                         val alvo = e.optLong("alvo") * 1000
-                        if (alvo > 0 && dt > alvo) {
+                        if (troca) {
+                            // trocando de aparelho: tempo correndo para frente, cinza, sem meta (o celular grava como Troca)
+                            v.fase = 5; v.rot = "TROCA DE APARELHO"; v.t = fmt(dt); v.arco = 1f
+                            v.sub = if (nItens > 0) "exercício ${e.optInt("feitos") + 1} de $nItens" else ""
+                        } else if (alvo > 0 && dt > alvo) {
                             v.fase = 3; v.rot = "PASSOU DO DESCANSO"; v.t = "+" + fmt(dt - alvo); v.arco = 1f
                             v.sub = "ficha " + fmt(alvo)
                         } else if (alvo > 0) {
@@ -287,7 +292,7 @@ object Sincronia {
                         } else {
                             v.fase = 2; v.t = fmt(dt); v.arco = 1f
                         }
-                        if (v.fase == 2) v.rot = if (troca) "PRÓXIMO" else "DESCANSO"
+                        if (v.fase == 2) v.rot = "DESCANSO"
                         v.botao = "▶ ${serie + 1}ª SÉRIE"; v.botaoVerde = true
                     }
                     else -> { v.fase = 4; v.rot = "PRIMEIRO"; v.t = "0:00"; v.botao = "▶ 1ª SÉRIE"; v.botaoVerde = true }

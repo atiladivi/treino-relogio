@@ -114,11 +114,11 @@ class Tela(ctx: Context, private val aoTocar: () -> Unit) : View(ctx) {
     private val AMARELO = cor("#f2c14e"); private val TINTA = cor("#f2f4f7"); private val TINTA2 = cor("#9aa4b5")
     private val CINZA = cor("#8a93a3"); private val CINZA_ESC = cor("#3a414d")
 
-    // por fase: 0 nada, 1 série, 2 descanso, 3 estourado, 4 primeiro/próximo
-    // mesmas cores do app do celular (tema escuro): série = verde, descanso = dourado, passou = vermelho, pronto = azul
-    private val FUNDO = intArrayOf(Color.BLACK, cor("#0f2a1d"), cor("#2d2512"), cor("#2a0b09"), cor("#101a2e"))
-    private val ROTULO = intArrayOf(cor("#8db8ff"), cor("#7fdcae"), cor("#f7d77f"), cor("#ff9a90"), cor("#8db8ff"))
-    private val ARCO = intArrayOf(0, cor("#4cc38a"), cor("#f2c14e"), cor("#f97066"), cor("#6ea2f5"))
+    // por fase: 0 nada, 1 série, 2 descanso, 3 estourado, 4 primeiro, 5 troca de exercício
+    // mesmas cores do app do celular (tema escuro): série = verde, descanso = dourado, passou = vermelho, pronto = azul, troca = cinza
+    private val FUNDO = intArrayOf(Color.BLACK, cor("#0f2a1d"), cor("#2d2512"), cor("#2a0b09"), cor("#101a2e"), cor("#1b1e24"))
+    private val ROTULO = intArrayOf(cor("#8db8ff"), cor("#7fdcae"), cor("#f7d77f"), cor("#ff9a90"), cor("#8db8ff"), cor("#c3c9d3"))
+    private val ARCO = intArrayOf(0, cor("#4cc38a"), cor("#f2c14e"), cor("#f97066"), cor("#6ea2f5"), cor("#9aa1ad"))
 
     private val txt = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val nomeP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }

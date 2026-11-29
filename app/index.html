@@ -301,6 +301,16 @@ table.t .num { text-align: right; font-variant-numeric: tabular-nums; white-spac
 .loading { display: grid; place-items: center; min-height: 60vh; color: var(--ink-3); }
 .spin { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: s 1s linear infinite; margin: 0 auto 10px; }
 @keyframes s { to { transform: rotate(360deg); } }
+/* tela "Gravando treino…" ao concluir */
+#grav { position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; padding: 24px; animation: fade .15s; }
+#grav .g-card { background: var(--surface); color: var(--ink); border-radius: 20px; padding: 28px 22px 22px; width: min(320px, 100%); box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
+#grav .g-gira { width: 56px; height: 56px; border-radius: 50%; border: 5px solid var(--surface-2); border-top-color: var(--accent); animation: s .85s linear infinite; }
+#grav .g-sinal { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 800; color: #fff; animation: pop .4s ease-out; }
+#grav .g-sinal.ok { background: var(--good); } #grav .g-sinal.erro { background: var(--bad); }
+#grav h3 { margin: 4px 0 0; font-size: 20px; }
+#grav p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.4; }
+#grav .g-bts { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 8px; }
 .busy { opacity: .6; pointer-events: none; }
 /* card de altura fixa: três linhas, os detalhes abrem num painel */
 .ex { display: flex; align-items: center; gap: 10px; height: 96px; padding: 0 12px 0 10px; overflow: hidden; }
@@ -614,6 +624,8 @@ window.tickAndroid = function () { atualizarCrono(false); if (!R.ocupado) syncRe
 window.acaoAndroid = function () { const i = idxFoco(); if (i >= 0 && emAndamento() && !S.form.pausadoEm) acaoSerie(i); };
 /** Botão voltar do Android: fecha painéis e volta telas; false = o app pode fechar. */
 window.voltarAndroid = function () {
+  const gv = document.getElementById('grav'); // gravando: o voltar não sai da tela; na falha, fecha o aviso
+  if (gv) { if (gv.dataset.estado === 'erro') fecharGravando(); return true; }
   const sobre = document.querySelector('.modal-bg, .sheet, #det, #lst');
   if (sobre) { if (sobre.id === 'det') fecharDetalhe(); else sobre.remove(); return true; }
   if (S.ver != null) { voltarAoAtual(); return true; }
@@ -2023,16 +2035,29 @@ function confete() {
     setTimeout(() => c.remove(), 1800);
   }
 }
-async function salvar() {
+/** Tela por cima enquanto grava: 'gravando' (girando) → 'ok' (✓) ou 'erro' (tentar de novo / voltar). */
+function telaGravando(estado, titulo, texto) {
+  let el = document.getElementById('grav');
+  if (!el) { el = document.createElement('div'); el.id = 'grav'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'assertive'); document.body.appendChild(el); }
+  el.dataset.estado = estado;
+  const icone = estado === 'gravando' ? '<div class="g-gira" aria-hidden="true"></div>'
+    : `<div class="g-sinal ${estado}" aria-hidden="true">${estado === 'ok' ? '✓' : '!'}</div>`;
+  el.innerHTML = `<div class="g-card">${icone}<h3>${esc(titulo)}</h3>${texto ? `<p>${esc(texto)}</p>` : ''}
+    ${estado === 'erro' ? `<div class="g-bts"><button class="btn primary grande" onclick="fecharGravando(); salvar(true)">Tentar de novo</button>
+      <button class="btn ghost" onclick="fecharGravando()">Voltar ao treino</button></div>` : ''}</div>`;
+}
+function fecharGravando() { document.getElementById('grav')?.remove(); }
+async function salvar(semPerguntar) {
   // um toque só: um segundo toque (ou duas janelas de confirmação abertas) gravava o treino duas vezes
   if (S.salvando || !S.form) return;
   S.salvando = true;
-  try { await salvarUmaVez(); } finally { S.salvando = false; }
+  try { await salvarUmaVez(semPerguntar === true); } finally { S.salvando = false; }
 }
-async function salvarUmaVez() {
+async function salvarUmaVez(semPerguntar) {
   const f = S.form;
   const feitos = f.itens.filter(i => i.feito);
-  if (f.id) {
+  if (semPerguntar) { /* "Tentar de novo" depois de uma falha: já foi confirmado */ }
+  else if (f.id) {
     if (!feitos.length && !await confirmar('Nenhum exercício marcado como feito. Salvar mesmo assim?', { ok: 'Salvar', cancelar: 'Voltar' })) return;
   } else {
     const faltam = f.itens.length - feitos.length;
@@ -2054,8 +2079,14 @@ async function salvarUmaVez() {
     itens: f.itens.map((i, n) => ({ tempo: tempos ? tempos.itens[n] : (i.tempoFixo || null), ordem: n + 1, exercicio: i.exercicio, grupo: i.grupo, carga: i.feito ? num(i.carga) : null, feito: i.feito, obs: i.obs, ajuste: i.ajuste,
       drops: (i.drops || []).map(num).filter(x => x != null && x > 0), inclinacao: i.inclinacao || '', seriesKR: i.feito ? krs[n] : [] })),
   };
+  telaGravando('gravando', f.id ? 'Salvando alterações…' : 'Gravando treino…', 'Leva alguns segundos. Não feche o app.');
   try {
     const r = await call('salvarSessao', payload);
+    const dur = tempos ? tempos.sessao.duracao : null;
+    telaGravando('ok', f.id ? 'Alterações salvas' : 'Treino salvo',
+      [dur ? fmtMin(dur) : '', `${feitos.length} de ${plural(f.itens.length, 'exercício')}`].filter(Boolean).join(' · '));
+    await new Promise(ok => setTimeout(ok, 1300));
+    fecharGravando();
     indexar(r.dados);
     const prs = (X.regsPorSessao.get(String(r.id)) || []).filter(x => x.pr).length;
     // guarda o treino como estava (cronômetro e séries) para poder retomar; editar um treino antigo não guarda
@@ -2068,7 +2099,9 @@ async function salvarUmaVez() {
     const txt = f.id ? 'Treino salvo ✔' : prs ? `Treino concluído! 🏆 ${plural(prs, 'recorde novo', 'recordes novos')}` : 'Treino concluído ✔';
     if (f.id) toast(txt); else toastAcao(txt, 'Desfazer', () => retomarTreino(String(r.id)), 8000);
   } catch (e) {
-    erro(e);
+    // o rascunho continua guardado no celular e o código do treino evita gravar em dobro ao tentar de novo
+    telaGravando('erro', f.id ? 'As alterações não foram salvas' : 'O treino não foi gravado',
+      `Seus dados continuam guardados no celular. ${e && e.message ? `(${e.message})` : ''}`.trim());
     document.querySelectorAll('#btn-salvar, #dock .btn').forEach(b => { b.disabled = false; });
     if (btn) btn.textContent = f.id ? 'Salvar alterações' : 'Concluir treino';
   }
