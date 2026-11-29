@@ -21,6 +21,7 @@
   --corpo: #c4cad3; --corpo-linha: #aab1bd; --corpo-musc: #e2e6eb;
   /* etiquetas do card: método, inclinação, pegada */
   --c-exec: #2563c9; --c-desc: #e8a33a; --c-troca: #9aa1ad;
+  --fc-linha: #d92d20; --fc-serie: rgba(37, 99, 201, .13);
   --t-m: #3c3489; --t-m-bg: #eeedfe; --t-i: #085041; --t-i-bg: #e1f5ee; --t-p: #633806; --t-p-bg: #faeeda;
 }
 @media (prefers-color-scheme: dark) {
@@ -36,6 +37,7 @@
     --g-triceps: #d55181; --g-pernas: #008300; --g-abdomen: #c98500;
     --corpo: #2b3039; --corpo-linha: #5b6372; --corpo-musc: #4b5262;
     --c-exec: #6ea2f5; --c-desc: #e0a040; --c-troca: #6b7280;
+    --fc-linha: #ef5a50; --fc-serie: rgba(110, 162, 245, .16);
     --t-m: #cecbf6; --t-m-bg: #2e2a5e; --t-i: #9fe1cb; --t-i-bg: #0e3a30; --t-p: #fac775; --t-p-bg: #45290a;
   }
 }
@@ -421,6 +423,21 @@ body.modo-foco #toast { bottom: calc(18px + env(safe-area-inset-bottom)); } /* p
 .foco .fh .fn { flex: 1; min-width: 0; }
 .foco .fh .fb { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .foco .tr-no { color: var(--t-m); font-weight: 600; }
+/* gráfico dos batimentos (histórico) */
+.fcg { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 10px 4px; background: var(--surface); }
+.fcg-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.fcg-leg { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); }
+.fcg-leg i { display: inline-block; width: 14px; height: 2px; border-radius: 2px; background: var(--fc-linha); }
+.fcg-leg i.s { width: 10px; height: 10px; border-radius: 3px; background: var(--fc-serie); margin-left: 6px; }
+.fcg-tip { min-height: 2.7em; margin: 4px 0 2px; line-height: 1.35; } /* até 2 linhas sem o gráfico pular */
+.fcg svg { width: 100%; height: auto; display: block; touch-action: pan-y; cursor: crosshair; }
+.fcg-s { fill: var(--fc-serie); }
+.fcg-g { stroke: var(--line); stroke-width: 1; }
+.fcg-t { fill: var(--ink-3); font-size: 10px; font-variant-numeric: tabular-nums; }
+.fcg-l { fill: none; stroke: var(--fc-linha); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.fcg-p { fill: var(--fc-linha); stroke: var(--surface); stroke-width: 2; }
+.fcg-pk { fill: var(--ink-2); font-size: 10px; font-weight: 700; }
+.fcg-x { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
 /* painel ⇄ Trocar */
 .troca-sheet .sec { margin-top: 4px; }
 .tr-op { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 12px;
@@ -2350,6 +2367,86 @@ function linhaTempoEx(r, s) {
   const acima = medio != null && fichaD && medio > fichaD * 1.25;
   return `<div class="small muted">⏱ ${fmtT(r.tempoEx * 1000)} · ${plural(r.nSeries, 'série')}${medio != null ? ` · descanso médio <span class="${acima ? 'tm-over' : ''}">${fmtT(medio * 1000)}</span>${fichaD ? ` (ficha ${fmtT(fichaD * 1000)})` : ''}` : ''}</div>${linhaKREx(r)}${linhaFcEx(r)}`;
 }
+// ---------------------------------------------------------------- gráfico dos batimentos do treino
+const FCG = {}; // dados de cada gráfico desenhado (para o toque/hover)
+/** Linha dos batimentos ao longo do treino (média a cada 10 s, coluna "Batimentos (a cada 10 s)"), com as séries em faixas.
+ *  Treinos gravados antes disso: um ponto por série (média) com um traço até o pico. */
+function graficoFc(s, regs) {
+  // séries de cada exercício: [ini, fim] em segundos desde o início do treino
+  const ser = [];
+  regs.forEach(r => String(r.tempos || '').trim().split(/\s+/).filter(Boolean).forEach((x, k) => {
+    const [a, b] = x.split('-').map(Number); if (b >= a) ser.push({ a, b, ex: r.exercicio, k: k + 1, fc: String(r.fcSeries || '').split(/\s+/)[k] || '' });
+  }));
+  let pts = [], modo = 'linha';
+  const m = String(s.fcSerie || '').match(/^(\d+)\|(.*)$/);
+  if (m) { const p = +m[1]; m[2].split(',').forEach((v, k) => { if (v !== '') pts.push({ t: k * p + p / 2, v: +v }); }); }
+  if (pts.length < 2) {
+    modo = 'series';
+    pts = ser.filter(x => /^\d+\/\d+$/.test(x.fc)).map(x => { const [md, pk] = x.fc.split('/').map(Number); return { t: (x.a + x.b) / 2, v: md, pico: pk }; });
+  }
+  if (pts.length < 2) return '';
+  const passo = m ? +m[1] : 0;
+  const T = Math.max(pts[pts.length - 1].t, ...ser.map(x => x.b), (num(s.duracao) || 0) * 60);
+  const vs = pts.flatMap(p => [p.v, p.pico || p.v]);
+  const lo = Math.floor((Math.min(...vs) - 4) / 10) * 10, hi = Math.ceil((Math.max(...vs) + 4) / 10) * 10;
+  const W = 340, H = 150, L = 30, R = 8, TOP = 12, B = 22;
+  const xs = t => L + (t / T) * (W - L - R), ys = v => TOP + (1 - (v - lo) / (hi - lo)) * (H - TOP - B);
+  const id = 'fcg-' + String(s.id).replace(/[^\w-]/g, '');
+  FCG[id] = { pts, ser, T, L, R, W, inicio: s.inicio, xs, ys };
+  // grade: 3 a 4 linhas de bpm e marcas de tempo a cada 5/10/15 min
+  const passoY = (hi - lo) > 60 ? 20 : 10, gy = [];
+  for (let v = lo; v <= hi; v += passoY) gy.push(v);
+  const min = T / 60, pm = min > 70 ? 15 : min > 25 ? 10 : 5, gx = [];
+  for (let t = 0; t <= T + 1; t += pm * 60) gx.push(t);
+  let linha = '';
+  if (modo === 'linha') {
+    pts.forEach((p, k) => { const quebra = !k || p.t - pts[k - 1].t > passo * 3; linha += `${quebra ? 'M' : 'L'}${xs(p.t).toFixed(1)},${ys(p.v).toFixed(1)}`; });
+  }
+  const pk = pts.reduce((a, b) => ((b.pico || b.v) > (a.pico || a.v) ? b : a));
+  const pkV = pk.pico || pk.v;
+  return `<div class="fcg" id="${id}">
+    <div class="fcg-h"><b>♥ Batimentos</b><span class="fcg-leg"><i class="l"></i>bpm<i class="s"></i>série</span></div>
+    <div class="fcg-tip small muted" id="${id}-tip">${modo === 'linha' ? 'Toque no gráfico para ver cada momento' : 'Média de cada série (traço até o pico) · treino gravado antes do gráfico completo'}</div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Batimentos ao longo do treino: média ${s.fcMed || '—'}, pico ${s.fcMax || pkV}"
+      onpointermove="fcHover(event, '${id}')" onpointerdown="fcHover(event, '${id}')" onpointerleave="fcSair('${id}')">
+      ${ser.map(x => `<rect class="fcg-s" x="${xs(x.a).toFixed(1)}" y="${TOP}" width="${Math.max(1.5, xs(x.b) - xs(x.a)).toFixed(1)}" height="${H - TOP - B}"></rect>`).join('')}
+      ${gy.map(v => `<line class="fcg-g" x1="${L}" x2="${W - R}" y1="${ys(v).toFixed(1)}" y2="${ys(v).toFixed(1)}"></line><text class="fcg-t" x="${L - 5}" y="${(ys(v) + 3.5).toFixed(1)}" text-anchor="end">${v}</text>`).join('')}
+      ${gx.map(t => `<text class="fcg-t" x="${xs(t).toFixed(1)}" y="${H - 6}" text-anchor="${t ? 'middle' : 'start'}">${Math.round(t / 60)}${t ? '' : ' min'}</text>`).join('')}
+      ${modo === 'linha' ? `<path class="fcg-l" d="${linha}"></path>`
+        : pts.map(p => `<line class="fcg-l" x1="${xs(p.t).toFixed(1)}" x2="${xs(p.t).toFixed(1)}" y1="${ys(p.v).toFixed(1)}" y2="${ys(p.pico).toFixed(1)}"></line><circle class="fcg-p" cx="${xs(p.t).toFixed(1)}" cy="${ys(p.v).toFixed(1)}" r="4"></circle>`).join('')}
+      <text class="fcg-pk" x="${Math.min(W - R - 2, Math.max(L + 30, xs(pk.t))).toFixed(1)}" y="${(ys(pkV) - 5).toFixed(1)}" text-anchor="middle">pico ${pkV}</text>
+      <line class="fcg-x" id="${id}-x" x1="0" x2="0" y1="${TOP}" y2="${H - B}" style="display:none"></line>
+      <circle class="fcg-p fcg-c" id="${id}-c" r="5" style="display:none"></circle>
+    </svg></div>`;
+}
+/** Hora do relógio de um momento do treino: início "07:05" + t segundos. */
+function horaNoTreino(inicio, t) {
+  const m = String(inicio || '').match(/^(\d{1,2}):(\d{2})/); if (!m) return fmtT(t * 1000);
+  const tot = +m[1] * 60 + +m[2] + Math.floor(t / 60);
+  return `${pad(Math.floor(tot / 60) % 24)}:${pad(tot % 60)}`;
+}
+function fcHover(ev, id) {
+  const g = FCG[id], svg = ev.currentTarget; if (!g || !svg) return;
+  const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * g.W;
+  const t = Math.max(0, Math.min(g.T, (x - g.L) / (g.W - g.L - g.R) * g.T));
+  const p = g.pts.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a);
+  const ln = document.getElementById(id + '-x'), c = document.getElementById(id + '-c'), tip = document.getElementById(id + '-tip');
+  const px = g.xs(p.t).toFixed(1), py = g.ys(p.v).toFixed(1);
+  ln.setAttribute('x1', px); ln.setAttribute('x2', px); ln.style.display = '';
+  c.setAttribute('cx', px); c.setAttribute('cy', py); c.style.display = '';
+  // o que estava fazendo: série de um exercício, descanso entre séries ou troca de aparelho
+  const na = g.ser.find(x => p.t >= x.a && p.t <= x.b);
+  let oque = '';
+  if (na) oque = `${na.ex} · ${na.k}ª série`;
+  else {
+    const antes = g.ser.filter(x => x.b < p.t).sort((a, b) => b.b - a.b)[0], depois = g.ser.filter(x => x.a > p.t).sort((a, b) => a.a - b.a)[0];
+    oque = antes && depois && antes.ex === depois.ex ? `descanso · ${antes.ex}` : antes || depois ? 'troca de aparelho' : '';
+  }
+  tip.innerHTML = `<b>${horaNoTreino(g.inicio, p.t)}</b> · ♥ <b>${p.v}</b>${p.pico ? ` (pico ${p.pico})` : ''}${oque ? ' · ' + esc(oque) : ''}`;
+}
+function fcSair(id) {
+  ['-x', '-c'].forEach(k => { const el = document.getElementById(id + k); if (el) el.style.display = 'none'; });
+}
 function cardSessao(s) {
   const regs = X.regsPorSessao.get(String(s.id)) || [];
   const feitos = regs.filter(r => r.feito);
@@ -2367,6 +2464,7 @@ function cardSessao(s) {
     </div>
     ${aberta ? `
       ${s.duracao ? `<div style="margin-top:10px"><div class="small"><b>⏱ ${fmtMin(s.duracao)}</b>${s.inicio ? ` · ${esc(s.inicio)}–${esc(s.fim)}` : ''}${s.fcMed ? ` · ♥ média ${s.fcMed} · pico ${s.fcMax}` : ''}</div>${barraTempos(s)}</div>` : ''}
+      ${graficoFc(s, regs)}
       <table class="t" style="margin-top:10px">
         <tr><th>Exercício</th><th class="num">Carga</th><th class="num">vs. anterior</th></tr>
         ${regs.map(r => {
@@ -2398,7 +2496,7 @@ async function editarSessao(id) {
     id: String(s.id), data: s.data, ficha: s.ficha, dia: s.dia, foco: s.foco, obs: s.obs || '',
     // editar não mexe nos tempos gravados
     tempoFixo: { inicio: s.inicio, fim: s.fim, duracao: s.duracao, execucao: s.execucao, descanso: s.descanso, troca: s.troca, pausa: s.pausa,
-      fcMed: s.fcMed, fcMax: s.fcMax },
+      fcMed: s.fcMed, fcMax: s.fcMax, fcSerie: s.fcSerie || '' },
     itens: (X.regsPorSessao.get(String(id)) || []).map(r => {
       const it = novoItem(ref.get(r.exercicio) || { exercicio: r.exercicio }, !ref.has(r.exercicio));
       it.grupo = r.grupo || it.grupo; it.carga = r.carga == null ? it.carga : r.carga; it.feito = r.feito; it.obs = r.obs || ''; it.ajuste = r.ajuste ? String(r.ajuste) : it.ajuste;
