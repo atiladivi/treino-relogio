@@ -523,6 +523,8 @@ body.modo-foco #toast { bottom: calc(18px + env(safe-area-inset-bottom)); } /* p
 .series-t .sr-l.ok input { border-color: transparent; background: transparent; color: var(--ink); }
 .series-t .sr-l.agora { background: var(--accent-soft); } .series-t .sr-l.agora .sn, .series-t .sr-l.agora .sk { color: var(--accent); }
 .series-t .sr-l.agora input { border-color: var(--accent); color: var(--ink); }
+.series-t .sr-l.parte { border-top: 0; padding-top: 0; } /* 2ª parte da série (12 + 10): colada na de cima */
+.series-t .sr-l.parte .sn { color: var(--t-m); font-size: 15px; }
 .series-t .sr-pe { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 4px 4px; border-top: 1px solid var(--surface-2); font-size: 12px; color: var(--ink-3); }
 .foco .esp { flex: 1; }
 </style>
@@ -1588,7 +1590,7 @@ function telaFoco() {
   const serieCarga = exec ? n : n + 1;
   const drops = it.drops || [];
   const ultimaSerie = total && serieCarga >= total;
-  const dropsHtml = ehDrop(it) && (ultimaSerie || drops.length) ? `<div class="dropsl"><b>⚡ Drops</b><div class="drops">
+  const dropsHtml = ehDrop(it) && !repsDaFicha(it).partes && (ultimaSerie || drops.length) ? `<div class="dropsl"><b>⚡ Drops</b><div class="drops">
       ${drops.map((d, k) => `<span class="drop"><input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(d)}" placeholder="0"
           aria-label="Peso do drop ${k + 1}" oninput="mudarDrop(${i}, ${k}, this.value)" onfocus="this.select()"><button onclick="removerDrop(${i}, ${k})" aria-label="Tirar o drop ${k + 1}">×</button></span>`).join('')}
       <button class="btn small" onclick="adicionarDrop(${i})">+ drop</button></div></div>` : '';
@@ -1652,15 +1654,19 @@ function ajustarFoco() {
 }
 addEventListener('resize', () => ajustarFoco());
 // ---------------------------------------------------------------- carga e reps por série
-/** '45x12 45x11' → [{kg:45, reps:12}, …] */
+/** '45x12 45x11' → [{kg:45, reps:12}, …]; série com partes '40x12+30x10' → {kg:40, reps:12, ex:[{kg:30, reps:10}]} */
+const kr1 = y => { const [k, r] = String(y).split('x'); const reps = parseInt(r, 10); return { kg: num(k), reps: isNaN(reps) ? null : reps }; };
 const krDe = s => String(s || '').trim() ? String(s).trim().split(/\s+/).map(x => {
-  const [k, r] = x.split('x'); const reps = parseInt(r, 10);
-  return { kg: num(k), reps: isNaN(reps) ? null : reps };
+  const [m, ...ex] = x.split('+').map(kr1);
+  return ex.length ? { ...m, ex } : m;
 }) : [];
-/** Repetições pedidas na ficha: "12" → todas 12; "12, 10, 8" → uma por série; "8 a 12" → nenhuma (fica de dica). */
+/** Repetições pedidas na ficha: "12" → todas 12; "12, 10, 8" → uma por série; "(12 + 10)" → cada série em partes, sem descanso;
+ *  "8 a 12" → nenhuma (fica de dica). */
 function repsDaFicha(it) {
   const r = String(it.reps || '').trim();
   if (/^\d+$/.test(r)) return { todas: +r };
+  const pt = r.replace(/^\((.*)\)$/, '$1').trim();
+  if (/^\d+(\s*\+\s*\d+)+$/.test(pt)) return { partes: pt.split('+').map(x => parseInt(x, 10)) };
   const l = r.split(/\s*,\s*/).map(x => parseInt(x, 10));
   return l.length > 1 && l.every(x => x > 0) ? { lista: l } : {};
 }
@@ -1670,35 +1676,52 @@ function planoDe(it) {
   if (!Array.isArray(it.plan)) it.plan = [];
   const ult = ultimoReg(it.exercicio, S.form && S.form.idSalvo), ant = ult ? (ult.kr || []) : [], rf = repsDaFicha(it);
   const linhas = Math.max(num(it.seriesTotal) || 0, (it.serT || []).length, 1);
-  for (let k = it.plan.length; k < linhas; k++) {
+  const np = rf.partes ? rf.partes.length - 1 : 0; // partes depois da 1ª (drop, 2ª pegada…)
+  const vazio = v => v == null ? '' : v;
+  for (let k = 0; k < linhas; k++) {
     const a = ant[k] || {}, de = it.plan[k - 1];
-    const kg = a.kg != null ? a.kg : de ? de.kg : num(it.carga);
-    const reps = a.reps != null ? a.reps : rf.lista ? rf.lista[k] : rf.todas;
-    it.plan.push({ kg: kg == null ? '' : kg, reps: reps == null ? '' : reps });
+    if (k >= it.plan.length) {
+      const kg = a.kg != null ? a.kg : de ? de.kg : num(it.carga);
+      const reps = a.reps != null ? a.reps : rf.partes ? rf.partes[0] : rf.lista ? rf.lista[k] : rf.todas;
+      it.plan.push({ kg: vazio(kg), reps: vazio(reps) });
+    }
+    if (!np) continue;
+    const x = it.plan[k];
+    if (!Array.isArray(x.ex)) x.ex = [];
+    for (let j = x.ex.length; j < np; j++) {
+      const aj = (a.ex || [])[j] || {}, dj = ((de && de.ex) || [])[j] || {};
+      x.ex.push({ kg: vazio(aj.kg != null ? aj.kg : dj.kg), reps: vazio(aj.reps != null ? aj.reps : dj.reps != null ? dj.reps : rf.partes[j + 1]) });
+    }
   }
   return it.plan;
 }
-/** Carga do exercício (histórico, recordes, gráficos): a maior das séries feitas. */
+/** Carga do exercício (histórico, recordes, gráficos): a maior das séries feitas.
+ *  Com partes, os drops passam a ser os pesos das partes da última série feita. */
 function syncCarga(it) {
-  const n = Math.max(1, (it.serT || []).length);
-  const kgs = planoDe(it).slice(0, n).map(x => num(x.kg)).filter(x => x != null);
+  const n = Math.max(1, (it.serT || []).length || (S.form && S.form.id ? (it.plan || []).length : 0));
+  const p = planoDe(it).slice(0, n);
+  const kgs = p.map(x => num(x.kg)).filter(x => x != null);
   if (kgs.length) it.carga = Math.max(...kgs);
+  const dr = repsDaFicha(it).partes && p.length ? (p[p.length - 1].ex || []).map(x => num(x.kg)).filter(x => x != null && x > 0) : [];
+  if (dr.length) it.drops = dr; // sem peso nas partes (ex.: treino antigo editado): mantém os drops gravados
 }
-function mudarKR(i, k, campo, v) {
-  const it = S.form.itens[i], p = planoDe(it), antes = String(p[k][campo]);
+/** pt = parte da série (0 = a principal; 1, 2… = as que vêm emendadas). */
+function mudarKR(i, k, campo, v, pt) {
+  pt = pt || 0;
+  const it = S.form.itens[i], p = planoDe(it), alvo = r => pt ? r.ex[pt - 1] : r, antes = String(alvo(p[k])[campo]);
   const val = campo === 'kg' ? num(v) : parseInt(v, 10);
-  p[k][campo] = val == null || isNaN(val) ? '' : val;
+  alvo(p[k])[campo] = val == null || isNaN(val) ? '' : val;
   // as séries seguintes que ainda não foram feitas e tinham o mesmo valor acompanham
   for (let j = k + 1; j < p.length; j++) {
-    if (j < feitasN(it) || String(p[j][campo]) !== antes) continue;
-    p[j][campo] = p[k][campo];
-    const el = document.querySelector(`[data-kr="${i}-${j}-${campo}"]`); if (el) el.value = p[j][campo];
+    if (j < feitasN(it) || String(alvo(p[j])[campo]) !== antes) continue;
+    alvo(p[j])[campo] = alvo(p[k])[campo];
+    const el = document.querySelector(`[data-kr="${i}-${j}-${pt}-${campo}"]`); if (el) el.value = alvo(p[j])[campo];
   }
   syncCarga(it); salvarRascunho();
 }
 function maisSerie(i) {
   const it = S.form.itens[i], p = planoDe(it), u = p[p.length - 1];
-  p.push({ kg: u.kg, reps: u.reps });
+  p.push(u.ex ? { kg: u.kg, reps: u.reps, ex: u.ex.map(x => ({ ...x })) } : { kg: u.kg, reps: u.reps });
   it.seriesTotal = p.length; // a série a mais passa a contar (o exercício só conclui depois dela)
   salvarRascunho(); redesenharCard(i);
 }
@@ -1713,18 +1736,24 @@ function tabelaSeries(i) {
   const f = S.form, it = f.itens[i], p = planoDe(it), n = (it.serT || []).length, exec = emExecucao(it);
   const ult = ultimoReg(it.exercicio, f.idSalvo), ant = ult ? (ult.kr || []) : [];
   const cur = exec ? n - 1 : n, drop = ehDrop(it), rf = repsDaFicha(it);
-  const dica = !rf.todas && !rf.lista && it.reps ? String(it.reps).replace(/\s+a\s+/, '–') : '';
+  const dica = !rf.todas && !rf.lista && !rf.partes && it.reps ? String(it.reps).replace(/\s+a\s+/, '–') : '';
+  const fmtKR = q => `${q.kg != null && q.kg !== '' ? fmtKg(q.kg) : '–'} × ${q.reps != null && q.reps !== '' ? q.reps : '–'}`;
   const rows = p.map((x, k) => {
     const feita = k < n && !(exec && k === n - 1), st = feita ? 'ok' : k === cur ? 'agora' : '';
     const a = ant[k];
-    const antTxt = a ? `${a.kg != null ? fmtKg(a.kg) : '–'} × ${a.reps != null ? a.reps : '–'}`
-      : !ant.length && ult && ult.carga != null ? `${fmtKg(ult.carga)} kg` : '—';
-    return `<div class="sr-l ${st}"><span class="sn">${k + 1}${drop && k === p.length - 1 ? '<em>D</em>' : ''}</span><span class="sa">${antTxt}</span>
-      <input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(x.kg)}" placeholder="kg" data-kr="${i}-${k}-kg"
-        aria-label="Carga da ${k + 1}ª série" oninput="mudarKR(${i}, ${k}, 'kg', this.value)" onfocus="this.select()">
-      <input type="number" inputmode="numeric" step="1" min="0" value="${esc(x.reps)}" placeholder="${esc(dica || 'reps')}" data-kr="${i}-${k}-reps"
-        aria-label="Repetições da ${k + 1}ª série" oninput="mudarKR(${i}, ${k}, 'reps', this.value)" onfocus="this.select()">
-      <span class="sk">${feita ? '✓' : k === cur && exec ? '●' : ''}</span></div>`;
+    // série com partes "(12 + 10)": uma linha por parte, a 1ª com o nº e o ✓, as outras com ↳
+    const partes = rf.partes ? [x, ...(x.ex || [])] : [x];
+    return partes.map((q, pt) => {
+      const aq = pt ? ((a && a.ex) || [])[pt - 1] : a;
+      const antTxt = aq ? fmtKR(aq) : pt ? '—' : !ant.length && ult && ult.carga != null ? `${fmtKg(ult.carga)} kg` : '—';
+      const nome = `da ${k + 1}ª série${pt ? `, ${pt + 1}ª parte` : ''}`;
+      return `<div class="sr-l ${st} ${pt ? 'parte' : ''}"><span class="sn">${pt ? '↳' : k + 1}${!pt && !rf.partes && drop && k === p.length - 1 ? '<em>D</em>' : ''}</span><span class="sa">${antTxt}</span>
+      <input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(q.kg)}" placeholder="kg" data-kr="${i}-${k}-${pt}-kg"
+        aria-label="Carga ${nome}" oninput="mudarKR(${i}, ${k}, 'kg', this.value, ${pt})" onfocus="this.select()">
+      <input type="number" inputmode="numeric" step="1" min="0" value="${esc(q.reps)}" placeholder="${esc(dica || 'reps')}" data-kr="${i}-${k}-${pt}-reps"
+        aria-label="Repetições ${nome}" oninput="mudarKR(${i}, ${k}, 'reps', this.value, ${pt})" onfocus="this.select()">
+      <span class="sk">${pt ? '' : feita ? '✓' : k === cur && exec ? '●' : ''}</span></div>`;
+    }).join('');
   }).join('');
   return `<div class="series-t"><div class="sr-h"><span>SÉRIE</span><span>ANTERIOR</span><span>KG</span><span>REPS</span><span></span></div>${rows}
     <div class="sr-pe"><button class="btn small ghost" onclick="maisSerie(${i})">+ série</button>
@@ -2113,12 +2142,19 @@ function linhaFcEx(r) {
   if (!p.some(x => x !== '-')) return '';
   return `<div class="small muted">♥ média/pico: ${p.map((x, k) => `${k + 1}ª ${x === '-' ? '—' : esc(x)}`).join(' · ')}</div>`;
 }
+/** Séries com partes gravadas ('40x12+30x10 …') → linha "1ª 40×12 → 30×10 · 2ª …". */
+function linhaKREx(r) {
+  const kr = r.kr || [];
+  if (!kr.some(x => x.ex)) return '';
+  const t = q => `${q.kg != null ? fmtKg(q.kg) : '–'}×${q.reps != null ? q.reps : '–'}`;
+  return `<div class="small muted">${kr.map((x, k) => `${k + 1}ª ${[x, ...(x.ex || [])].map(t).join(' → ')}`).join(' · ')}</div>`;
+}
 function linhaTempoEx(r, s) {
-  if (!r.tempoEx) return linhaFcEx(r);
+  if (!r.tempoEx) return linhaKREx(r) + linhaFcEx(r);
   const d = descansosDe(r.tempos), medio = d.length ? d.reduce((a, b) => a + b, 0) / d.length : null;
   const fichaD = num(X.descFicha.get(`${s.ficha}|${s.dia}|${r.exercicio}`));
   const acima = medio != null && fichaD && medio > fichaD * 1.25;
-  return `<div class="small muted">⏱ ${fmtT(r.tempoEx * 1000)} · ${plural(r.nSeries, 'série')}${medio != null ? ` · descanso médio <span class="${acima ? 'tm-over' : ''}">${fmtT(medio * 1000)}</span>${fichaD ? ` (ficha ${fmtT(fichaD * 1000)})` : ''}` : ''}</div>${linhaFcEx(r)}`;
+  return `<div class="small muted">⏱ ${fmtT(r.tempoEx * 1000)} · ${plural(r.nSeries, 'série')}${medio != null ? ` · descanso médio <span class="${acima ? 'tm-over' : ''}">${fmtT(medio * 1000)}</span>${fichaD ? ` (ficha ${fmtT(fichaD * 1000)})` : ''}` : ''}</div>${linhaKREx(r)}${linhaFcEx(r)}`;
 }
 function cardSessao(s) {
   const regs = X.regsPorSessao.get(String(s.id)) || [];
@@ -2173,7 +2209,8 @@ async function editarSessao(id) {
       const it = novoItem(ref.get(r.exercicio) || { exercicio: r.exercicio }, !ref.has(r.exercicio));
       it.grupo = r.grupo || it.grupo; it.carga = r.carga == null ? it.carga : r.carga; it.feito = r.feito; it.obs = r.obs || ''; it.ajuste = r.ajuste ? String(r.ajuste) : it.ajuste;
       it.drops = r.dropsArr.slice(); it.inclinacao = r.inclinacao ? String(r.inclinacao) : '';
-      it.plan = (r.kr || []).map(x => ({ kg: x.kg == null ? '' : x.kg, reps: x.reps == null ? '' : x.reps }));
+      const kr0 = x => ({ kg: x.kg == null ? '' : x.kg, reps: x.reps == null ? '' : x.reps });
+      it.plan = (r.kr || []).map(x => x.ex ? { ...kr0(x), ex: x.ex.map(kr0) } : kr0(x));
       it.tempoFixo = { nSeries: r.nSeries, tempoEx: r.tempoEx, execSeg: r.execSeg, descSeg: r.descSeg, tempos: r.tempos, fc: r.fcSeries || '' };
       return it;
     }),
