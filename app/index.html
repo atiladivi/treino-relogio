@@ -21,7 +21,7 @@
   --corpo: #c4cad3; --corpo-linha: #aab1bd; --corpo-musc: #e2e6eb;
   /* etiquetas do card: método, inclinação, pegada */
   --c-exec: #2563c9; --c-desc: #e8a33a; --c-troca: #9aa1ad;
-  --fc-linha: #d92d20; --fc-serie: rgba(37, 99, 201, .13);
+  --fc-linha: #d92d20; --fc-serie: rgba(37, 99, 201, .13); --obs-soft: #fde8e6;
   --t-m: #3c3489; --t-m-bg: #eeedfe; --t-i: #085041; --t-i-bg: #e1f5ee; --t-p: #633806; --t-p-bg: #faeeda;
 }
 @media (prefers-color-scheme: dark) {
@@ -37,7 +37,7 @@
     --g-triceps: #d55181; --g-pernas: #008300; --g-abdomen: #c98500;
     --corpo: #2b3039; --corpo-linha: #5b6372; --corpo-musc: #4b5262;
     --c-exec: #6ea2f5; --c-desc: #e0a040; --c-troca: #6b7280;
-    --fc-linha: #ef5a50; --fc-serie: rgba(110, 162, 245, .16);
+    --fc-linha: #ef5a50; --fc-serie: rgba(110, 162, 245, .16); --obs-soft: #3a1714;
     --t-m: #cecbf6; --t-m-bg: #2e2a5e; --t-i: #9fe1cb; --t-i-bg: #0e3a30; --t-p: #fac775; --t-p-bg: #45290a;
   }
 }
@@ -290,6 +290,76 @@ table.t .num { text-align: right; font-variant-numeric: tabular-nums; white-spac
 .list-item { display: flex; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .list-item:last-child { border-bottom: 0; }
 .empty { text-align: center; color: var(--ink-3); padding: 28px 12px; }
+.evo-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; background: var(--surface-2); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+.evo-seg button { border: 0; border-radius: 9px; min-height: 40px; background: transparent; color: var(--ink-2); font-size: 14px; cursor: pointer; }
+.evo-seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.evo-mes { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.evo-mes .btn { width: 44px; height: 44px; padding: 0; flex: none; }
+.tx-ouro { color: var(--gold); } .tx-bom { color: var(--good); } .b { font-weight: 600; }
+.ach { display: flex; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; margin-bottom: 8px; }
+.ach-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.ach-ic.ajustar { background: var(--gold-soft); color: var(--gold); }
+.ach-ic.bem { background: var(--good-soft); color: var(--good); }
+.ach-ic.observar { background: var(--obs-soft); color: var(--fc-linha); }
+.ach-c { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ach-t { color: var(--ink-2); }
+.ach-sec { font-size: 12px; font-weight: 600; letter-spacing: .05em; margin: 14px 0 8px; }
+.ach-sec.ajustar { color: var(--gold); } .ach-sec.bem { color: var(--good); } .ach-sec.observar { color: var(--fc-linha); }
+.lnk { border: 0; background: none; color: var(--accent); padding: 6px 0 0; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; align-self: flex-start; }
+.ach-resumo { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.ach-dots { display: flex; gap: 4px; flex: none; }
+.ach-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+.ach-dots i.bem { background: var(--good); } .ach-dots i.observar { background: var(--fc-linha); }
+.gbars { display: flex; flex-direction: column; gap: 8px; }
+.gb { display: grid; grid-template-columns: 92px minmax(0, 1fr) 30px; gap: 8px; align-items: center; font-size: 13px; }
+.gb-n { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gb-tr { position: relative; height: 16px; background: var(--surface-2); border-radius: 4px; }
+.gb-tr.gb-cab { background: none; height: 14px; font-size: 11px; color: var(--ink-3); }
+.gb-tr.gb-cab span { position: absolute; text-align: center; white-space: nowrap; }
+.gb-faixa { position: absolute; top: 0; bottom: 0; background: var(--accent-soft); }
+.gb-b { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 3px; }
+.gb-v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gb-v.baixo { color: var(--gold); }
+.fc-mes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.fc-v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fc-v small { font-size: 13px; font-weight: 400; }
+.fc-c { color: var(--fc-linha); }
+.fz { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; }
+.fz i { background: var(--fc-linha); } .fz .z0 { opacity: .3; } .fz .z1 { opacity: .55; } .fz .z2 { opacity: .8; }
+.fz-l { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+.fc-nota { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 10px; }
+.proxp { background: var(--accent-soft); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 3px; }
+.proxp .k, .mudou .k { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--accent); }
+.mudou { background: var(--gold-soft); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 3px; }
+.mudou .k { color: var(--gold); } .mudou .small { color: var(--ink-2); }
+.fcbox { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; text-align: center; margin-top: 8px; }
+.fcbox > div { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 0; color: var(--ink-3); }
+.fcbox > div.on { border: 0; background: var(--surface-2); color: var(--ink); }
+.evo-tab { padding: 4px 14px; }
+.et { display: grid; grid-template-columns: 48px minmax(0, 1fr) 58px 34px; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; align-items: center; font-variant-numeric: tabular-nums; }
+.et:last-child { border-bottom: 0; }
+.et > span:nth-child(3), .et > span:nth-child(4) { text-align: right; }
+.et.h { font-size: 12px; color: var(--ink-3); padding: 8px 0; }
+.cmp { padding: 4px 14px; }
+.cmp-l { display: grid; gap: 6px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; text-align: right; align-items: center; font-variant-numeric: tabular-nums; }
+.cmp-l .nm { text-align: left; color: var(--ink-2); }
+.cmp-l.h { font-size: 12px; color: var(--ink-3); }
+.cmp-bs { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 10px; }
+.cmp-b { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 12px; color: var(--ink-3); }
+.cmp-b div { display: flex; height: 10px; gap: 2px; }
+.cmp-b i { border-radius: 2px; }
+.cmp-leg { display: flex; gap: 12px; margin-left: 48px; }
+.cmp-leg span { display: flex; align-items: center; gap: 5px; }
+.cmp-leg i { width: 9px; height: 9px; border-radius: 2px; }
+.esf { padding: 12px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.esf-top { display: flex; align-items: center; gap: 10px; }
+.esf-q { font-size: 17px; font-weight: 600; margin-top: 4px; }
+.esf-op { min-height: 58px; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+.esf-op small { display: block; font-size: 13px; color: var(--ink-2); }
+.esf-op em { font-style: normal; font-size: 13px; }
+.esf-op.facil { background: var(--good-soft); } .esf-op.facil b, .esf-op.facil em { color: var(--good); }
+.esf-op.ponto { background: var(--accent-soft); } .esf-op.ponto b, .esf-op.ponto em { color: var(--accent); }
+.esf-op.limite { background: var(--gold-soft); } .esf-op.limite b, .esf-op.limite em { color: var(--gold); }
 
 /* fichas */
 .ficha-dia { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
@@ -581,7 +651,8 @@ body.modo-foco #toast { bottom: calc(18px + env(safe-area-inset-bottom)); } /* p
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 // ====================================================================== estado
-const S = { d: null, tab: 'treinar', form: null, fichaSel: null, mes: null, diaSel: null, sessAberta: null, exSel: null, fichaAberta: null };
+const S = { d: null, tab: 'treinar', form: null, fichaSel: null, mes: null, diaSel: null, sessAberta: null, exSel: null, fichaAberta: null,
+  evoModo: null, evoMes: null, compDia: null };
 const X = {}; // índices derivados
 const RASCUNHO = 'fichas-treino-rascunho';
 const ULTIMO = 'fichas-treino-ultimo-concluido'; // cópia do último treino concluído, para retomar
@@ -2069,6 +2140,7 @@ function concluir(i, tRel) {
   salvarRascunho(); redesenharCard(i);
   document.getElementById('ex-' + i)?.classList.add('concluiu');
   atualizarCrono(true);
+  if (comTempo()) perguntarEsforco(i); // como foi a última série (vira o "próximo passo" na Evolução)
 }
 /** Redesenha a lista, o rodapé e o painel aberto (o nome ficou por compatibilidade). */
 function redesenharCard() {
@@ -2091,6 +2163,7 @@ function toggleFeito(i) {
 function reabrirEx(i) {
   const f = S.form, it = f && f.itens[i];
   if (!it || !it.feito) return;
+  if (document.getElementById('esf')?.dataset.i === String(i)) fecharEsforco();
   it.feito = false; it.concluidoEm = null;
   f.aberto = i;
   salvarRascunho(); redesenharCard(i); atualizarCrono(true);
@@ -2228,6 +2301,7 @@ async function salvar(semPerguntar) {
   // um toque só: um segundo toque (ou duas janelas de confirmação abertas) gravava o treino duas vezes
   if (S.salvando || !S.form) return;
   S.salvando = true;
+  fecharEsforco();
   try { await salvarUmaVez(semPerguntar === true); } finally { S.salvando = false; }
 }
 async function salvarUmaVez(semPerguntar) {
@@ -2255,7 +2329,7 @@ async function salvarUmaVez(semPerguntar) {
     tempo: tempos ? tempos.sessao : (f.tempoFixo || null),
     itens: f.itens.map((i, n) => ({ tempo: tempos ? tempos.itens[n] : (i.tempoFixo || null), ordem: n + 1, exercicio: i.exercicio, grupo: i.grupo, carga: i.feito ? num(i.carga) : null, feito: i.feito, obs: i.obs, ajuste: i.ajuste,
       drops: (i.drops || []).map(num).filter(x => x != null && x > 0), inclinacao: i.inclinacao || '', seriesKR: i.feito ? krs[n] : [],
-      substituiu: i.substituiu || '' })),
+      substituiu: i.substituiu || '', esforco: i.feito ? i.esforco || '' : '' })),
   };
   telaGravando('gravando', f.id ? 'Salvando alterações…' : 'Gravando treino…', 'Leva alguns segundos. Não feche o app.');
   try {
@@ -2361,11 +2435,12 @@ function linhaKREx(r) {
   return `<div class="small muted">${kr.map((x, k) => `${k + 1}ª ${[x, ...(x.ex || [])].map(t).join(' → ')}`).join(' · ')}</div>`;
 }
 function linhaTempoEx(r, s) {
-  if (!r.tempoEx) return linhaKREx(r) + linhaFcEx(r);
+  const esf = r.esforco && ESF[r.esforco] ? `<div class="small muted">última série: ${ESF[r.esforco]}</div>` : '';
+  if (!r.tempoEx) return linhaKREx(r) + linhaFcEx(r) + esf;
   const d = descansosDe(r.tempos), medio = d.length ? d.reduce((a, b) => a + b, 0) / d.length : null;
   const fichaD = num(X.descFicha.get(`${s.ficha}|${s.dia}|${r.exercicio}`));
   const acima = medio != null && fichaD && medio > fichaD * 1.25;
-  return `<div class="small muted">⏱ ${fmtT(r.tempoEx * 1000)} · ${plural(r.nSeries, 'série')}${medio != null ? ` · descanso médio <span class="${acima ? 'tm-over' : ''}">${fmtT(medio * 1000)}</span>${fichaD ? ` (ficha ${fmtT(fichaD * 1000)})` : ''}` : ''}</div>${linhaKREx(r)}${linhaFcEx(r)}`;
+  return `<div class="small muted">⏱ ${fmtT(r.tempoEx * 1000)} · ${plural(r.nSeries, 'série')}${medio != null ? ` · descanso médio <span class="${acima ? 'tm-over' : ''}">${fmtT(medio * 1000)}</span>${fichaD ? ` (ficha ${fmtT(fichaD * 1000)})` : ''}` : ''}</div>${linhaKREx(r)}${linhaFcEx(r)}${esf}`;
 }
 // ---------------------------------------------------------------- gráfico dos batimentos do treino
 const FCG = {}; // dados de cada gráfico desenhado (para o toque/hover)
@@ -2504,6 +2579,7 @@ async function editarSessao(id) {
       const kr0 = x => ({ kg: x.kg == null ? '' : x.kg, reps: x.reps == null ? '' : x.reps });
       it.plan = (r.kr || []).map(x => x.ex ? { ...kr0(x), ex: x.ex.map(kr0) } : kr0(x));
       if (r.substituiu) it.substituiu = String(r.substituiu);
+      if (r.esforco) it.esforco = String(r.esforco);
       it.tempoFixo = { nSeries: r.nSeries, tempoEx: r.tempoEx, execSeg: r.execSeg, descSeg: r.descSeg, tempos: r.tempos, fc: r.fcSeries || '' };
       return it;
     }),
@@ -2524,101 +2600,415 @@ async function excluir(id) {
 }
 
 // ====================================================================== EVOLUÇÃO
+// ====================================================================== evolução
+// Quatro telas: Mês (resumo), Achados (regras simples sobre os números do mês), Exercício (carga, descanso,
+// "próximo passo", coração na mesma carga) e Comparar (as últimas vezes do mesmo dia da ficha lado a lado).
+const ESF = { facil: 'fácil', ponto: 'no ponto', limite: 'no limite' };
+const mesDe = iso => String(iso || '').slice(0, 7);
+const movMes = (m, d) => { const [y, mm] = m.split('-').map(Number); const t = new Date(y, mm - 1 + d, 1); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}`; };
+const nomeMes = m => { const [y, mm] = m.split('-').map(Number); return MESES[mm - 1].replace(/^./, c => c.toUpperCase()) + ' ' + y; };
+const regsDe = s => X.regsPorSessao.get(String(s.id)) || [];
+const media = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const mediana = v => { if (!v.length) return null; const s = [...v].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+/** "Lombar e panturrilha" */
+const listaE = a => { const n = a.map((x, k) => k ? minuscula(x) : x); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1]; };
+function itemFicha(ficha, dia, ex) { return (((X.dias.get(ficha) || []).find(d => d.dia === dia) || {}).itens || []).find(i => i.exercicio === ex); }
+/** Séries feitas de um registro: as cronometradas, senão as anotadas (kg×reps), senão as da ficha. */
+function seriesFeitas(r) { return r.feito ? num(r.nSeries) || (r.kr || []).length || num((itemFicha(r.ficha, r.dia, r.exercicio) || {}).series) || 0 : 0; }
+/** Média dos batimentos médios das séries ('128/141 132/150') */
+function fcMediaReg(r) { const v = String(r.fcSeries || '').split(/\s+/).map(x => num(x.split('/')[0])).filter(x => x > 0); return v.length ? Math.round(media(v)) : null; }
+/** Leituras a cada N s do treino ('10|88,90,,91') → { passo, v[] } */
+function fcPontos(s) { const m = String(s.fcSerie || '').match(/^(\d+)\|(.*)$/); return m ? { passo: +m[1], v: m[2].split(',').map(x => x === '' ? null : +x) } : null; }
+function irEvo(m) { S.evoModo = m; render(); scrollTo(0, 0); }
+function evoVerEx(ex) { S.evoModo = 'ex'; S.exSel = ex; render(); scrollTo(0, 0); }
+
+function dadosMes(m) {
+  const ses = X.sessoes.filter(s => mesDe(s.data) === m).sort((a, b) => (a.data + a.registradoEm).localeCompare(b.data + b.registradoEm));
+  return { m, ses, regs: ses.flatMap(regsDe) };
+}
+/** Séries feitas por semana em cada grupo (grupo como está na planilha: Lombar e Panturrilha separados). */
+function seriesPorGrupo(D) {
+  const { ses, regs } = D; if (!ses.length) return [];
+  const g = new Map();
+  regs.forEach(r => { const n = seriesFeitas(r); if (!n) return; const k = r.grupo || X.grupoDe.get(r.exercicio) || 'Outro'; g.set(k, (g.get(k) || 0) + n); });
+  const dias = (dataDe(ses[ses.length - 1].data) - dataDe(ses[0].data)) / 864e5 + 1;
+  const sem = Math.max(1, dias / 7);
+  return [...g].map(([grupo, n]) => ({ grupo, v: n / sem })).sort((a, b) => b.v - a.v);
+}
+function totaisTempo(ses) {
+  const c = ses.filter(s => s.duracao), t = k => c.reduce((a, s) => a + (num(s[k]) || 0), 0);
+  return { n: c.length, dur: t('duracao'), execucao: t('execucao'), descanso: t('descanso'), troca: t('troca') };
+}
+
+// ---------------------------------------------------------------- achados
+const ICO = {
+  relogio: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+  igual: '<path d="M5 12h14"/>',
+  alerta: '<path d="M12 8v5"/><circle cx="12" cy="17" r=".6"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  troca: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
+  sobe: '<path d="M4 16l6-6 4 4 6-7"/><path d="M15 7h5v5"/>',
+  coracao: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
+  facil: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+};
+const icoSvg = k => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
+
+function achados(D) {
+  const { ses, regs, m } = D, out = [];
+  if (!ses.length) return out;
+  const tt = totaisTempo(ses);
+  const exMes = [...new Set(regs.filter(r => r.feito).map(r => r.exercicio))];
+  const ultReg = ex => { const a = regs.filter(r => r.exercicio === ex && r.feito); return a[a.length - 1]; };
+  const inc = kg => kg < 10 ? 1 : 2;
+
+  // 1. descanso real acima da ficha (2+ treinos do exercício no mês)
+  const desc = new Map();
+  regs.forEach(r => {
+    const d = descansosDe(r.tempos), fd = num(X.descFicha.get(`${r.ficha}|${r.dia}|${r.exercicio}`));
+    if (!d.length || !fd) return;
+    const e = desc.get(r.exercicio) || { v: [], ficha: fd, treinos: 0 };
+    e.v.push(...d); e.treinos++; desc.set(r.exercicio, e);
+  });
+  // mediana: um descanso perdido (celular parado, conversa) não puxa a média
+  const acima = [...desc].map(([ex, e]) => ({ ex, medio: mediana(e.v), ficha: e.ficha, treinos: e.treinos }))
+    .filter(e => e.treinos >= 2 && e.medio > e.ficha * 1.5 && e.medio - e.ficha >= 20)
+    .sort((a, b) => (b.medio - b.ficha) - (a.medio - a.ficha));
+  if (acima.length) {
+    const razao = acima.reduce((a, e) => a + e.medio, 0) / acima.reduce((a, e) => a + e.ficha, 0);
+    const pct = tt.dur ? Math.round(tt.descanso / tt.dur * 100) : null;
+    out.push({ tipo: 'ajustar', ic: 'relogio', titulo: razao >= 2 ? 'Descanso: mais que o dobro da ficha' : 'Descanso acima da ficha',
+      texto: (pct != null ? `${pct}% do tempo do mês foi descanso. ` : '') +
+        acima.slice(0, 2).map(e => `${esc(e.ex)}: <b class="tx-ouro">${fmtT(e.medio * 1000)}</b> entre séries (ficha ${fmtT(e.ficha * 1000)})`).join('. ') + '.' +
+        (acima.length > 2 ? ` Em mais ${plural(acima.length - 2, 'exercício')} também.` : ''),
+      acao: { rot: `Ver ${acima[0].ex}`, js: `evoVerEx(${jsArg(acima[0].ex)})` } });
+  }
+
+  // 2. marcou "fácil" na última vez → subir a carga
+  const faceis = exMes.map(ultReg).filter(r => r && r.esforco === 'facil' && r.carga > 0);
+  if (faceis.length) out.push({ tipo: 'ajustar', ic: 'facil',
+    titulo: faceis.length === 1 ? `${faceis[0].exercicio}: última série fácil` : `${plural(faceis.length, 'exercício')} marcados fácil`,
+    texto: faceis.slice(0, 4).map(r => `${esc(r.exercicio)} ${fmtKg(r.carga)} → <b>${fmtKg(r.carga + inc(r.carga))} kg</b>`).join(' · ') + '. Sobraram 3 ou mais reps: dá para subir.',
+    acao: { rot: `Ver ${faceis[0].exercicio}`, js: `evoVerEx(${jsArg(faceis[0].exercicio)})` } });
+
+  // 3. mesma carga nos últimos 3+ treinos (o último neste mês)
+  const parados = [];
+  exMes.forEach(ex => {
+    const a = X.regsPorEx.get(ex) || [], u = a[a.length - 1];
+    if (a.length < 3 || !(u.carga > 0) || mesDe(u.data) !== m || u.esforco === 'facil') return;
+    let n = 0; for (let k = a.length - 1; k >= 0 && a[k].carga === u.carga; k--) n++;
+    if (n >= 3) parados.push({ ex, kg: u.carga, n, grupo: u.grupo || X.grupoDe.get(ex) || '' });
+  });
+  // um cartão só, uma linha por grupo (o grupo com mais exercícios parados primeiro)
+  if (parados.length) {
+    const porG = new Map(); parados.forEach(p => { if (!porG.has(p.grupo)) porG.set(p.grupo, []); porG.get(p.grupo).push(p); });
+    const gruposP = [...porG].sort((a, b) => b[1].length - a[1].length);
+    const um = parados.length === 1 ? parados[0] : null;
+    out.push({ tipo: 'ajustar', ic: 'igual',
+      titulo: um ? `${um.ex}: ${fmtKg(um.kg)} kg há ${um.n} treinos` : `${parados.length} exercícios com a mesma carga há 3+ treinos`,
+      texto: (um ? '' : gruposP.slice(0, 4).map(([g, a]) => `<b>${esc(g || 'Outros')}</b>: ${a.slice(0, 4).map(p => `${esc(p.ex)} ${fmtKg(p.kg)}`).join(', ')}${a.length > 4 ? ` e mais ${a.length - 4}` : ''}`).join('<br>') +
+        (gruposP.length > 4 ? `<br>e mais ${plural(gruposP.slice(4).reduce((n, [, a]) => n + a.length, 0), 'exercício')} em outros grupos` : '') + '<br>') +
+        'Tente +1 ou 2 reps por série antes de subir a carga.',
+      acao: { rot: `Ver ${gruposP[0][1][0].ex}`, js: `evoVerEx(${jsArg(gruposP[0][1][0].ex)})` } });
+  }
+
+  // 4. grupo com poucas séries por semana
+  const gs = seriesPorGrupo(D), altos = gs.filter(x => x.v >= 10), baixos = gs.filter(x => x.v < 6);
+  if (baixos.length && altos.length >= 2) {
+    const vb = Math.round(Math.max(...baixos.map(x => x.v)));
+    out.push({ tipo: 'ajustar', ic: 'alerta', titulo: `${listaE(baixos.map(x => x.grupo))}: ${vb <= 1 ? 'até 1 série' : `${vb} séries`}/semana`,
+      texto: `Os outros grupos ficaram entre ${Math.round(Math.min(...altos.map(x => x.v)))} e ${Math.round(Math.max(...altos.map(x => x.v)))}.`,
+      acao: { rot: 'Ver séries por grupo no Mês', js: "irEvo('mes')" } });
+  }
+
+  // 5. troca de aparelho
+  if (tt.n && tt.troca / tt.n >= 10) {
+    const ult = ses.filter(s => s.duracao).pop();
+    out.push({ tipo: 'ajustar', ic: 'troca', titulo: `Troca de aparelho: ${Math.round(tt.troca / tt.n)} min por treino`,
+      texto: `${Math.round(tt.troca / tt.dur * 100)}% do tempo. No último treino (${fmtData(ult.data)}) foram ${Math.round(ult.troca || 0)} min.` });
+  }
+
+  // 6. cargas subindo (vs. a última vez antes do mês, ou a 1ª do mês)
+  const ups = [];
+  exMes.forEach(ex => {
+    const a = X.regsPorEx.get(ex) || [], doMes = a.filter(r => mesDe(r.data) === m); if (!doMes.length) return;
+    const antes = a.filter(r => mesDe(r.data) < m), base = antes.length ? antes[antes.length - 1] : doMes[0], u = doMes[doMes.length - 1];
+    if (base !== u && base.carga > 0 && u.carga > base.carga) ups.push({ ex, a: base.carga, b: u.carga, pct: (u.carga - base.carga) / base.carga, grupo: u.grupo || X.grupoDe.get(ex) || '' });
+  });
+  if (ups.length) {
+    const cont = new Map(); ups.forEach(u => cont.set(u.grupo, (cont.get(u.grupo) || 0) + 1));
+    const [gTop, nTop] = [...cont].sort((a, b) => b[1] - a[1])[0];
+    const lista = [...ups].sort((a, b) => (b.grupo === gTop) - (a.grupo === gTop) || b.pct - a.pct);
+    out.push({ tipo: 'bem', ic: 'sobe', titulo: cont.size === 1 && gTop ? `${gTop} subindo` : nTop >= 2 && gTop ? `Cargas subindo · ${minuscula(gTop)} na frente` : 'Cargas subindo',
+      texto: lista.slice(0, 4).map(u => `${esc(u.ex)} ${fmtKg(u.a)} → ${fmtKg(u.b)} kg`).join(' · ') + (ups.length > 4 ? ` · e mais ${ups.length - 4}` : '') + '.',
+      acao: { rot: `Ver ${lista[0].ex}`, js: `evoVerEx(${jsArg(lista[0].ex)})` } });
+  }
+
+  // 7. coração na mesma carga (3+ treinos seguidos com o mesmo peso e batimentos)
+  exMes.forEach(ex => {
+    const a = X.regsPorEx.get(ex) || [], u = a[a.length - 1]; if (!u || !(u.carga > 0)) return;
+    const pts = []; for (let k = a.length - 1; k >= 0 && a[k].carga === u.carga; k--) { const f = fcMediaReg(a[k]); if (f) pts.unshift(f); }
+    if (pts.length < 3) return;
+    const d = pts[pts.length - 1] - pts[0];
+    if (d <= -5) out.push({ tipo: 'bem', ic: 'coracao', titulo: `${ex}: mesmo peso, coração mais baixo`,
+      texto: `${fmtKg(u.carga)} kg: ♥ ${pts[0]} → ${pts[pts.length - 1]} nas séries. Ficou mais fácil: pode subir a carga.`, acao: { rot: `Ver ${ex}`, js: `evoVerEx(${jsArg(ex)})` } });
+    else if (d >= 5) out.push({ tipo: 'observar', ic: 'coracao', titulo: `${ex}: mesmo peso, coração mais alto`,
+      texto: `${fmtKg(u.carga)} kg: ♥ ${pts[0]} → ${pts[pts.length - 1]} nas séries. Pode ser cansaço ou sono.`, acao: { rot: `Ver ${ex}`, js: `evoVerEx(${jsArg(ex)})` } });
+  });
+
+  // 8. recuperação do coração no último treino com gráfico: 1 min depois da série, quanto caiu
+  const comFc = ses.filter(s => fcPontos(s));
+  const sf = comFc[comFc.length - 1];
+  if (sf) {
+    const P = fcPontos(sf), at = t => P.v[Math.floor(t / P.passo)];
+    const exs = regsDe(sf).map(r => {
+      const q = String(r.tempos || '').trim().split(/\s+/).filter(Boolean).map(x => x.split('-').map(Number));
+      const quedas = q.map(([, b]) => { const pk = Math.max(...[at(b), at(b + 10), at(b + 20)].filter(x => x != null)), r60 = at(b + 60); return isFinite(pk) && r60 != null ? Math.max(0, pk - r60) : null; }).filter(x => x != null);
+      return { ex: r.exercicio, q: media(quedas) };
+    }).filter(e => e.q != null);
+    // ponto do treino em que a queda mais muda (pelo menos 2 exercícios de cada lado)
+    let melhor = null;
+    for (let h = 2; h <= exs.length - 2; h++) {
+      const qa = media(exs.slice(0, h).map(e => e.q)), qb = media(exs.slice(h).map(e => e.q));
+      if (!melhor || qa - qb > melhor.qa - melhor.qb) melhor = { h, qa, qb };
+    }
+    if (melhor && melhor.qa >= 10 && melhor.qb <= melhor.qa - 6) {
+      const A = exs.slice(0, melhor.h), B = exs.slice(melhor.h);
+      out.push({ tipo: 'observar', ic: 'coracao', titulo: `${sf.dia}: a recuperação cai no meio do treino`,
+        texto: `Até ${esc(A[A.length - 1].ex)}, 1 min depois da série o coração caía em média ${Math.round(melhor.qa)} bpm; de ${esc(B[0].ex)} em diante, ${Math.round(melhor.qb)}. É o ponto de fadiga do treino.`,
+        nota: comFc.length < 3 ? `${plural(comFc.length, 'treino')} com gráfico · confirmar nos próximos` : `treino de ${fmtData(sf.data)}` });
+    }
+  }
+
+  // 9. exercícios da ficha pulados (não marcados como feitos em 2+ treinos do mês, nenhuma vez feitos)
+  const vezes = new Map();
+  regs.forEach(r => { const v = vezes.get(r.exercicio) || { sim: 0, nao: 0, grupo: r.grupo || '' }; r.feito ? v.sim++ : v.nao++; vezes.set(r.exercicio, v); });
+  const pulados = [...vezes].filter(([, v]) => v.nao >= 2 && !v.sim).map(([ex, v]) => ({ ex, n: v.nao }));
+  if (pulados.length) out.push({ tipo: 'ajustar', ic: 'alerta',
+    titulo: pulados.length === 1 ? `${pulados[0].ex}: pulado o mês todo` : `${plural(pulados.length, 'exercício')} pulados o mês todo`,
+    texto: pulados.slice(0, 5).map(p => `${esc(p.ex)} (${p.n}×)`).join(', ') + (pulados.length > 5 ? ` e mais ${pulados.length - 5}` : '') +
+      '. Se não vai fazer, troque por outro (⇄ Trocar) ou tire da ficha.' });
+  const ordem = { ajustar: 0, bem: 1, observar: 2 };
+  return out.sort((a, b) => ordem[a.tipo] - ordem[b.tipo]);
+}
+const achadoHtml = a => `<div class="ach"><span class="ach-ic ${a.tipo}">${icoSvg(a.ic)}</span><div class="ach-c">
+    <b>${esc(a.titulo)}</b><div class="small ach-t">${a.texto}</div>${a.nota ? `<div class="small muted">${esc(a.nota)}</div>` : ''}
+    ${a.acao ? `<button class="lnk" onclick="${a.acao.js}">${esc(a.acao.rot)} ›</button>` : ''}</div></div>`;
+
+// ---------------------------------------------------------------- telas
 function telaEvolucao() {
+  if (!S.evoModo) S.evoModo = S.exSel ? 'ex' : 'mes';
+  if (!S.evoMes) S.evoMes = mesDe((X.sessoes[0] || {}).data || hoje());
+  const modos = [['mes', 'Mês'], ['achados', 'Achados'], ['ex', 'Exercício'], ['comp', 'Comparar']];
+  const seg = `<div class="evo-seg" role="tablist">${modos.map(([k, t]) => `<button role="tab" aria-selected="${S.evoModo === k}" class="${S.evoModo === k ? 'on' : ''}" onclick="irEvo('${k}')">${t}</button>`).join('')}</div>`;
+  if (!X.sessoes.length) return `<h1>Evolução</h1>${seg}<div class="card empty">Registre alguns treinos para ver sua evolução aqui.</div>`;
+  const corpo = S.evoModo === 'achados' ? evoAchados(dadosMes(S.evoMes)) : S.evoModo === 'ex' ? evoEx() : S.evoModo === 'comp' ? evoComparar() : evoMes(dadosMes(S.evoMes));
+  return `<h1>Evolução</h1>${seg}${corpo}`;
+}
+function navMes(sub) {
+  const m = S.evoMes, prox = movMes(m, 1), temProx = prox <= mesDe(hoje());
+  return `<div class="evo-mes">
+    <button class="btn" aria-label="Mês anterior" onclick="S.evoMes='${movMes(m, -1)}'; render()">‹</button>
+    <div style="text-align:center"><div style="font-weight:600; font-size:17px">${nomeMes(m)}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>
+    <button class="btn" aria-label="Próximo mês" ${temProx ? `onclick="S.evoMes='${prox}'; render()"` : 'disabled'}>›</button></div>`;
+}
+function evoMes(D) {
+  const { ses } = D;
+  if (!ses.length) return navMes('') + `<div class="card empty">Nenhum treino em ${MESES[+D.m.slice(5) - 1]}.</div>`;
+  // ficha mais usada no mês
+  const contF = new Map(); ses.forEach(s => contF.set(s.ficha, (contF.get(s.ficha) || 0) + 1));
+  const ficha = [...contF].sort((a, b) => b[1] - a[1])[0][0];
+  // treinos por semana (segunda a domingo)
+  const sem = new Map(); ses.forEach(s => { const k = inicioSemana(s.data); sem.set(k, (sem.get(k) || 0) + 1); });
+  const tt = totaisTempo(ses), durs = ses.filter(s => s.duracao).map(s => s.duracao);
+  // quantas vezes cada dia da ficha foi feito: "Dia 1–4: 3× · Dia 5: 2×"
+  const dias = (X.dias.get(ficha) || []).map(d => d.dia), vezes = dias.map(d => ses.filter(s => s.ficha === ficha && s.dia === d).length);
+  const blocos = []; dias.forEach((d, k) => { const b = blocos[blocos.length - 1]; if (b && b.n === vezes[k]) b.fim = d; else blocos.push({ ini: d, fim: d, n: vezes[k] }); });
+  const txtDias = blocos.map(b => `${b.ini === b.fim ? b.ini : `${b.ini}–${diaNum(b.fim)}`}: ${b.n}×`).join(' · ');
+  const nFicha = ses.filter(s => s.ficha === ficha).length;
+  const a = achados(D), cnt = t => a.filter(x => x.tipo === t).length;
+  const ini = ses[0].data, fim = ses[ses.length - 1].data;
+  // séries por semana por grupo (faixa 10–20 de referência)
+  const gs = seriesPorGrupo(D), esc0 = Math.max(30, Math.ceil(Math.max(...gs.map(x => x.v), 0) / 5) * 5), pc = v => (v / esc0 * 100).toFixed(1);
+  // batimentos
+  const comFc = ses.filter(s => s.fcMed);
+  const faixas = [[0, 100, '<100'], [100, 120, '100–120'], [120, 140, '120–140'], [140, 999, '140+']].map(f => ({ f, min: 0 }));
+  comFc.forEach(s => { const P = fcPontos(s); if (P) P.v.forEach(v => { if (v == null) return; const z = faixas.find(z => v >= z.f[0] && v < z.f[1]); if (z) z.min += P.passo / 60; }); });
+  const totZ = faixas.reduce((x, z) => x + z.min, 0);
+  return navMes(`${fmtData(ini)} a ${fmtData(fim)} · ficha ${esc(ficha)}`) + `
+    <div class="tiles">
+      <div class="tile"><div class="k">Treinos</div><div class="v">${ses.length}</div><div class="s">por semana: ${[...sem.values()].join(' · ')}</div></div>
+      <div class="tile"><div class="k">Duração média</div><div class="v">${durs.length ? fmtMin(media(durs)) : '—'}</div><div class="s">${durs.length > 1 ? `de ${fmtMin(Math.min(...durs))} a ${fmtMin(Math.max(...durs))}` : ''}</div></div>
+      <div class="tile"><div class="k">Dias da ficha</div><div class="v">${dias.length ? (nFicha / dias.length).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '×' : '—'}</div><div class="s">${esc(txtDias)}</div></div>
+    </div>
+    ${a.length ? `<button class="card ach-resumo" onclick="irEvo('achados')">
+      <span class="ach-dots">${a.map(x => `<i class="${x.tipo}"></i>`).join('')}</span>
+      <span style="flex:1; min-width:0"><b>${plural(a.length, 'achado')} do mês</b><span class="small" style="display:block; color:var(--ink-2)">${[cnt('ajustar') ? `${cnt('ajustar')} para ajustar` : '', cnt('bem') ? `${cnt('bem')} indo bem` : '', cnt('observar') ? `${cnt('observar')} observar` : ''].filter(Boolean).join(' · ')}</span></span>
+      <span style="color:var(--accent); font-size:20px">›</span></button>` : ''}
+    ${tt.n ? `<h2>Para onde foi o tempo</h2><div class="card">
+      ${barraTempos({ execucao: tt.execucao / tt.n, descanso: tt.descanso / tt.n, troca: tt.troca / tt.n })}
+      <div class="small muted" style="margin-top:6px">média por treino · ${plural(tt.n, 'treino')} com cronômetro</div></div>` : ''}
+    ${gs.length ? `<h2>Séries por semana, por grupo</h2><div class="card gbars">
+      <div class="gb"><span></span><div class="gb-tr gb-cab"><span style="left:${pc(10)}%; width:${pc(10)}%">faixa 10–20</span></div><span></span></div>
+      ${gs.map(x => `<div class="gb"><span class="gb-n">${esc(x.grupo)}</span>
+        <div class="gb-tr"><i class="gb-faixa" style="left:${pc(10)}%; width:${pc(10)}%"></i><i class="gb-b" style="width:${pc(x.v)}%; background:${corVar(x.grupo)}"></i></div>
+        <span class="gb-v ${x.v < 10 ? 'baixo' : ''}">${Math.round(x.v)}</span></div>`).join('')}
+      <div class="small muted" style="margin-top:4px">média de ${fmtData(ini)} a ${fmtData(fim)} · séries feitas</div></div>` : ''}
+    ${comFc.length ? `<h2>Batimentos</h2><div class="card">
+      <div class="fc-mes">${comFc.slice(-4).map(s => `<div><div class="small muted">${fmtData(s.data)} · ${esc(s.dia)}</div><div class="fc-v"><span class="fc-c">♥</span> ${s.fcMed} <small class="muted">pico ${s.fcMax ?? '—'}</small></div></div>`).join('')}</div>
+      ${totZ ? `<div class="small" style="margin:10px 0 6px; color:var(--ink-2)">Tempo por faixa${comFc.length > 1 ? ` (${plural(comFc.filter(fcPontos).length, 'treino')})` : ''}</div>
+        <div class="fz">${faixas.map((z, k) => `<i class="z${k}" style="width:${(z.min / totZ * 100).toFixed(1)}%"></i>`).join('')}</div>
+        <div class="fz-l">${faixas.map(z => `<span>${z.f[2]}<br>${Math.round(z.min)} min</span>`).join('')}</div>` : ''}
+      ${comFc.length < 3 ? `<div class="small muted fc-nota">Com 3 treinos do mesmo dia da ficha aparecem as tendências (ex.: mesmo peso, coração mais baixo).</div>` : ''}</div>` : ''}`;
+}
+function evoAchados(D) {
+  const a = achados(D);
+  const sec = (t, nome) => { const x = a.filter(y => y.tipo === t); return x.length ? `<div class="ach-sec ${t}">${nome} · ${x.length}</div>${x.map(achadoHtml).join('')}` : ''; };
+  return navMes(`${plural(D.ses.length, 'treino')} · ${plural(a.length, 'achado')}`) +
+    (a.length ? sec('ajustar', 'PARA AJUSTAR') + sec('bem', 'INDO BEM') + sec('observar', 'OBSERVAR')
+      : `<div class="card empty">${D.ses.length ? 'Nada fora do normal neste mês.' : 'Nenhum treino neste mês.'}</div>`) +
+    `<div class="small muted fc-nota">Achados de carga e descanso aparecem com 2 ou 3 treinos do exercício; os de batimentos ficam em "Observar" até haver 3 treinos com relógio.</div>`;
+}
+
+/** O que fazer na próxima vez deste exercício. */
+function proxPasso(ex) {
+  const a = X.regsPorEx.get(ex) || []; if (a.length < 2) return null;
+  const u = a[a.length - 1], kg = u.carga; if (!(kg > 0)) return null;
+  const sobe = fmtKg(kg + (kg < 10 ? 1 : 2));
+  let n = 0; for (let k = a.length - 1; k >= 0 && a[k].carga === kg; k--) n++;
+  const reps = (u.kr || []).map(x => x.reps).filter(x => x != null), r0 = reps.length ? Math.min(...reps) : null;
+  const rTxt = reps.length && reps.every(x => x === reps[0]) ? ` × ${reps[0]}` : '';
+  if (u.esforco === 'facil') return { t: `Última série fácil com ${fmtKg(kg)} kg`, d: `Sobraram 3 ou mais reps: suba para ${sobe} kg na próxima.` };
+  if (u.esforco === 'limite') return { t: `Última série no limite com ${fmtKg(kg)} kg`, d: `Mantenha ${fmtKg(kg)} kg até fechar todas as séries com folga.` };
+  if (n >= 2) return { t: `${fmtKg(kg)} kg${rTxt} em ${n} treinos seguidos`,
+    d: `Na próxima, tente ${r0 != null ? `${r0 + 1}–${r0 + 2} reps` : '1 ou 2 reps a mais'} com ${fmtKg(kg)} kg. Fechando todas as séries, suba para ${sobe} kg.` };
+  if (u.pr) return { t: `Subiu para ${fmtKg(kg)} kg na última vez`, d: 'Mantenha essa carga até completar todas as séries com as reps da ficha.' };
+  return null;
+}
+function evoEx() {
   const sel = S.exSel;
   const comReg = [...X.regsPorEx.keys()];
   const grupos = [...new Set(S.d.exercicios.map(e => e.grupo))].sort();
-  const opts = `<option value="">— Visão geral —</option>
+  const opts = `<option value="">— Escolha um exercício —</option>
     ${comReg.length ? `<optgroup label="Com cargas registradas">${comReg.sort((a, b) => a.localeCompare(b)).map(e => `<option ${e === sel ? 'selected' : ''}>${esc(e)}</option>`).join('')}</optgroup>` : ''}
     ${grupos.map(g => `<optgroup label="${esc(g)}">${S.d.exercicios.filter(e => e.grupo === g && !X.regsPorEx.has(e.exercicio)).sort((a, b) => a.exercicio.localeCompare(b.exercicio)).map(e => `<option ${e.exercicio === sel ? 'selected' : ''}>${esc(e.exercicio)}</option>`).join('')}</optgroup>`).join('')}`;
-  return `<h1>Evolução</h1>
-    <label class="field">Exercício<select onchange="S.exSel=this.value||null; render()">${opts}</select></label>
-    ${sel ? `<div class="row" style="flex-wrap:nowrap; margin:-2px 0 12px">${miniatura(sel, X.grupoDe.get(sel))}
-      <div><b>${esc(sel)}</b><div class="small">${gTag(X.grupoDe.get(sel))}</div></div></div>` + evoExercicio(sel) : evoGeral()}`;
+  const ult = (regsDe(X.sessoes[0] || {}) || []).filter(r => X.regsPorEx.has(r.exercicio)).slice(0, 8);
+  return `<label class="field">Exercício<select onchange="S.exSel=this.value||null; render()">${opts}</select></label>
+    ${sel ? evoExercicio(sel) : `<div class="card empty">Escolha um exercício para ver a carga, o descanso e o próximo passo.</div>
+      ${ult.length ? `<h2>Do último treino</h2><div class="row">${ult.map(r => `<button class="chip" onclick="evoVerEx(${jsArg(r.exercicio)})">${esc(r.exercicio)}</button>`).join('')}</div>` : ''}`}`;
 }
-
-function evoGeral() {
-  const h = hoje();
-  const d30 = isoDe(new Date(Date.now() - 30 * 864e5));
-  const s30 = X.sessoes.filter(s => s.data > d30);
-  const prs30 = S.d.registros.filter(r => r.pr && r.data > d30);
-  const semanas = [];
-  for (let k = 11; k >= 0; k--) { const d = dataDe(inicioSemana(h)); d.setDate(d.getDate() - 7 * k); semanas.push(isoDe(d)); }
-  const media8 = X.sessoes.filter(s => s.data >= semanas[4]).length / 8;
-  // evolução por exercício
-  const evo = [...X.regsPorEx.entries()].filter(([, a]) => a.length >= 2).map(([ex, a]) => {
-    const p = a[0].carga, u = a[a.length - 1].carga;
-    let semAumento = 0;
-    for (let i = a.length - 1; i > 0 && !a[i].pr; i--) semAumento++;
-    return { ex, p, u, pct: p > 0 ? (u - p) / p * 100 : null, n: a.length, semAumento, rec: X.recorde.get(ex) };
-  });
-  const melhores = evo.filter(e => e.pct != null && e.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 8);
-  const parados = evo.filter(e => e.semAumento >= 4).sort((a, b) => b.semAumento - a.semAumento).slice(0, 8);
-  // tempo: duração média e onde o descanso passa do da ficha
-  const comDur = X.sessoes.filter(s => s.duracao).slice(0, 10);
-  const durMedia = comDur.length ? comDur.reduce((a, s) => a + s.duracao, 0) / comDur.length : null;
-  const tot = k => comDur.reduce((a, s) => a + (s[k] || 0), 0);
-  const descEx = new Map();
-  S.d.registros.forEach(r => {
-    const d = descansosDe(r.tempos), fd = num(X.descFicha.get(`${r.ficha}|${r.dia}|${r.exercicio}`));
-    if (!d.length || !fd) return;
-    const e = descEx.get(r.exercicio) || { soma: 0, n: 0, ficha: fd };
-    d.forEach(x => { e.soma += x; e.n++; }); descEx.set(r.exercicio, e);
-  });
-  const acima = [...descEx].map(([ex, e]) => ({ ex, medio: e.soma / e.n, ficha: e.ficha })).filter(e => e.medio > e.ficha + 10)
-    .sort((a, b) => (b.medio - b.ficha) - (a.medio - a.ficha)).slice(0, 6);
-  const linha = (e, dir) => `<div class="list-item" onclick="S.exSel=${JSON.stringify(e.ex).replace(/"/g, '&quot;')}; render(); scrollTo(0,0)">
-      <div style="flex:1">${esc(e.ex)}<div class="small muted">${fmtKg(e.p)} → ${fmtKg(e.u)} kg · ${plural(e.n, 'vez', 'vezes')}</div></div>
-      ${dir === 'up' ? `<span class="badge good">▲ ${Math.round(e.pct)}%</span>` : `<span class="badge">${e.semAumento} treinos sem subir</span>`}
-    </div>`;
-  if (!X.sessoes.length) return `<div class="card empty">Registre alguns treinos para ver sua evolução aqui.</div>`;
-  return `
-    <div class="tiles">
-      <div class="tile"><div class="k">30 dias</div><div class="v">${s30.length}</div><div class="s">${s30.length === 1 ? 'treino' : 'treinos'}</div></div>
-      <div class="tile"><div class="k">Por semana</div><div class="v">${media8.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</div><div class="s">média de 8 sem.</div></div>
-      <div class="tile"><div class="k">Recordes</div><div class="v">${prs30.length}</div><div class="s">${prs30.length ? '🏆 ' + esc([...new Set(prs30.map(r => r.exercicio))].slice(0, 2).join(', ')) : 'bora subir carga'}</div></div>
-    </div>
-    ${durMedia ? `<div class="card">
-      <h3>Tempo de treino</h3><div class="small muted">média dos últimos ${plural(comDur.length, 'treino')} com cronômetro: <b>${fmtMin(durMedia)}</b></div>
-      ${barraTempos({ execucao: tot('execucao'), descanso: tot('descanso'), troca: tot('troca') })}
-      ${acima.length ? `<div class="small" style="margin-top:10px"><b>Descanso acima da ficha</b></div>
-        ${acima.map(e => `<div class="list-item" style="cursor:default"><div style="flex:1">${esc(e.ex)}</div><span class="small"><span class="tm-over">${fmtT(e.medio * 1000)}</span> <span class="muted">/ ${fmtT(e.ficha * 1000)}</span></span></div>`).join('')}` : ''}
-    </div>` : ''}
-    <div class="card">
-      <h3>Treinos por semana</h3><div class="small muted" style="margin-bottom:8px">últimas 12 semanas</div>
-      <div class="chartbox" style="height:180px"><canvas id="g-semanas" data-semanas='${esc(JSON.stringify(semanas))}'></canvas></div>
-    </div>
-    <div class="card">
-      <h3>Exercícios por grupo muscular</h3><div class="small muted" style="margin-bottom:8px">feitos nas últimas 4 semanas · Costas inclui lombar, Pernas inclui panturrilha</div>
-      <div class="chartbox" style="height:230px"><canvas id="g-grupos"></canvas></div>
-    </div>
-    <h2>Maiores evoluções</h2>
-    <div class="card">${melhores.length ? melhores.map(e => linha(e, 'up')).join('') : '<div class="empty">Ainda sem aumentos de carga registrados.</div>'}</div>
-    ${parados.length ? `<h2>Estagnados</h2><div class="card">${parados.map(e => linha(e, 'flat')).join('')}</div>` : ''}`;
-}
-
 function evoExercicio(ex) {
   const a = X.regsPorEx.get(ex) || [];
   if (!a.length) return `<div class="card empty">Você ainda não registrou carga para <b>${esc(ex)}</b>.</div>`;
-  const rec = X.recorde.get(ex), recR = a.find(r => r.carga === rec);
-  const p = a[0], u = a[a.length - 1];
+  const p = a[0], u = a[a.length - 1], rec = X.recorde.get(ex);
   const pct = p.carga > 0 ? (u.carga - p.carga) / p.carga * 100 : null;
+  const reps = (u.kr || []).map(x => x.reps).filter(x => x != null), rTxt = reps.length && reps.every(x => x === reps[0]) ? ` × ${reps[0]}` : '';
+  // descanso: média dos últimos 3 treinos com cronômetro × o da ficha
+  const comT = a.filter(r => descansosDe(r.tempos).length).slice(-3), ds = comT.flatMap(r => descansosDe(r.tempos));
+  const fichaD = num(X.descFicha.get(`${u.ficha}|${u.dia}|${ex}`)), dMed = mediana(ds);
+  const pp = proxPasso(ex);
+  // coração na mesma carga: os últimos treinos seguidos com o peso atual
+  const mesma = []; for (let k = a.length - 1; k >= 0 && a[k].carga === u.carga; k--) mesma.unshift(a[k]);
+  const caixas = mesma.slice(-4).map(r => ({ d: fmtData(r.data), v: fcMediaReg(r) }));
+  while (caixas.length < 4) caixas.push(null);
+  const temFc = a.some(fcMediaReg);
+  const descR = r => { const d = mediana(descansosDe(r.tempos)); return d == null ? '<span class="muted">—</span>' : `<span class="${fichaD && d > fichaD * 1.25 ? 'tx-ouro' : ''}">${fmtT(d * 1000)}</span>`; };
+  const seriesR = r => {
+    const kr = r.kr || [], n = kr.length || num(r.nSeries);
+    const iguais = kr.length && kr.every(x => x.kg === kr[0].kg && x.reps === kr[0].reps && !x.ex);
+    const t = iguais && kr[0].reps != null ? `${fmtKg(kr[0].kg ?? r.carga)}×${kr[0].reps}` : `${fmtKg(r.carga)} kg`;
+    return `${t}${n ? ` · ${plural(n, 'série')}` : ''}${r.pr ? ' 🏆' : ''}${r.esforco ? `<div class="small muted">${ESF[r.esforco] || ''}</div>` : ''}`;
+  };
   return `
     <div class="tiles t4">
-      <div class="tile"><div class="k">🏆 Recorde</div><div class="v">${fmtKg(rec)} <small class="muted">kg</small></div><div class="s">${fmtData(recR.data, true)}</div></div>
-      <div class="tile"><div class="k">Última</div><div class="v">${fmtKg(u.carga)} <small class="muted">kg</small></div><div class="s">há ${plural(diasEntre(u.data, hoje()), 'dia')}</div></div>
-      <div class="tile"><div class="k">Desde o início</div><div class="v ${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}">${pct == null ? '—' : (pct > 0 ? '+' : '') + Math.round(pct) + '%'}</div><div class="s">${fmtKg(p.carga)} → ${fmtKg(u.carga)} kg</div></div>
-      <div class="tile"><div class="k">Vezes</div><div class="v">${a.length}</div><div class="s">desde ${fmtData(p.data, true)}</div></div>
+      <div class="tile"><div class="k">Carga atual</div><div class="v">${fmtKg(u.carga)} <small class="muted">kg${rTxt}</small></div>
+        <div class="s ${pct > 0 ? 'up' : ''}">${pct == null || a.length < 2 ? `recorde ${fmtKg(rec)} kg` : `${pct > 0 ? '+' : ''}${Math.round(pct)}% desde ${fmtData(p.data)} (${fmtKg(p.carga)} kg)`}</div></div>
+      <div class="tile"><div class="k">Descanso entre séries</div><div class="v ${dMed && fichaD && dMed > fichaD * 1.25 ? 'tx-ouro' : ''}">${dMed != null ? fmtT(dMed * 1000) : '—'}</div>
+        <div class="s">${fichaD ? `ficha ${fmtT(fichaD * 1000)}` : 'sem descanso na ficha'}${comT.length ? ` · média de ${plural(comT.length, 'treino')}` : ''}</div></div>
     </div>
-    ${a.length >= 2 ? `<div class="card"><h3>Carga ao longo do tempo</h3><div class="small muted" style="margin-bottom:8px">kg · 🏆 = recorde</div>
+    ${pp ? `<div class="proxp"><div class="k">PRÓXIMO PASSO</div><b>${esc(pp.t)}</b><div class="small" style="color:var(--ink-2)">${esc(pp.d)}</div></div>` : ''}
+    ${a.length >= 2 ? `<div class="card"><h3>Carga</h3><div class="small muted" style="margin-bottom:8px">kg · 🏆 = recorde</div>
       <div class="chartbox"><canvas id="g-ex" data-ex="${esc(ex)}"></canvas></div></div>` : ''}
-    <h2>Registros</h2>
-    <div class="card"><table class="t"><tr><th>Data</th><th>Ficha</th><th class="num">Carga</th><th class="num">Δ</th></tr>
-      ${[...a].reverse().map(r => { const dif = r.ant != null ? r.carga - r.ant : null; return `<tr>
-        <td>${fmtData(r.data, true)}</td><td class="small">${esc(r.ficha)} · ${esc(r.dia)}</td>
-        <td class="num">${fmtKg(r.carga)} kg${r.pr ? ' 🏆' : ''}</td>
-        <td class="num ${dif > 0 ? 'up' : dif < 0 ? 'down' : 'muted'}">${dif == null ? '' : dif === 0 ? '=' : (dif > 0 ? '+' : '') + fmtKg(dif)}</td></tr>`; }).join('')}
-    </table></div>`;
+    <div class="card"><div class="row" style="justify-content:space-between; align-items:baseline"><h3>Coração na mesma carga</h3><span class="small muted">♥ média das séries · ${fmtKg(u.carga)} kg</span></div>
+      <div class="fcbox">${caixas.map(c => c ? `<div class="on"><div class="small muted">${c.d}</div><div class="fc-v">${c.v ? `<span class="fc-c">♥</span> ${c.v}` : '—'}</div></div>`
+        : `<div><div class="small">próximo</div><div class="fc-v">—</div></div>`).join('')}</div>
+      <div class="small" style="color:var(--ink-2); margin-top:8px">${temFc ? 'Se o batimento cair treino após treino com o mesmo peso, o exercício ficou mais fácil: hora de subir.' : 'Aparece quando o relógio medir os batimentos neste exercício.'}</div></div>
+    <h2>Treinos</h2>
+    <div class="card evo-tab">
+      <div class="et h"><span>Data</span><span>Séries</span><span>Descanso</span><span>♥</span></div>
+      ${[...a].reverse().slice(0, 10).map(r => `<div class="et"><span>${fmtData(r.data)}</span><span>${seriesR(r)}</span><span>${descR(r)}</span><span>${fcMediaReg(r) ?? '<span class="muted">—</span>'}</span></div>`).join('')}
+    </div>`;
+}
+function evoComparar() {
+  const ult = X.sessoes[0];
+  const ficha = ult.ficha, dias = X.dias.get(ficha) || [];
+  const dia = S.compDia && dias.some(d => d.dia === S.compDia) ? S.compDia : (dias.some(d => d.dia === ult.dia) ? ult.dia : (dias[0] || {}).dia);
+  const chips = `<div class="row" style="margin-bottom:12px">${dias.map(d => `<button class="chip ${d.dia === dia ? 'on' : ''}" onclick="S.compDia=${jsArg(d.dia)}; render()">${esc(d.dia)}${d.dia === dia && d.foco ? ' · ' + esc(d.foco) : ''}</button>`).join('')}</div>`;
+  const ss = X.sessoes.filter(s => s.ficha === ficha && s.dia === dia).slice(0, 3).reverse();
+  if (ss.length < 2) return chips + `<div class="card empty">${ss.length ? `${esc(dia)} foi feito só 1 vez (${fmtData(ss[0].data)}). Com 2 ou mais dá para comparar.` : `${esc(dia)} ainda não foi feito.`}</div>`;
+  const n = ss.length, cols = `grid-template-columns: minmax(0, 1fr) repeat(${n}, 62px)`;
+  const A = ss[0], B = ss[n - 1];
+  const linhas = [
+    ['Duração', s => s.duracao, fmtMin, true], ['Série', s => s.execucao, fmtMin], ['Descanso', s => s.descanso, fmtMin, true],
+    ['Troca', s => s.troca, fmtMin], ['♥ média', s => s.fcMed, v => v], ['♥ pico', s => s.fcMax, v => v]];
+  const resumo = linhas.map(([nome, f, fmt, alerta]) => {
+    const v0 = num(f(A)), v1 = num(f(B)), sobe = alerta && v0 && v1 && v1 > v0 * 1.1;
+    return `<div class="cmp-l" style="${cols}"><span class="nm">${nome}</span>${ss.map((s, k) => { const v = num(f(s)); return `<span class="${k === n - 1 ? (sobe ? 'tx-ouro b' : 'b') : ''}">${v == null ? '—' : fmt(v)}</span>`; }).join('')}</div>`;
+  }).join('');
+  const maxT = Math.max(...ss.map(s => num(s.duracao) || 0), 1);
+  const barras = ss.map(s => `<div class="cmp-b"><span>${fmtData(s.data)}</span><div>${[['execucao', 'var(--c-exec)'], ['descanso', 'var(--c-desc)'], ['troca', 'var(--c-troca)']].map(([k, c]) => `<i style="width:${((num(s[k]) || 0) / maxT * 100).toFixed(1)}%; background:${c}"></i>`).join('')}</div></div>`).join('');
+  // exercícios na ordem da ficha, depois os que entraram por fora
+  const ordem = [...(dias.find(d => d.dia === dia) || { itens: [] }).itens.map(i => i.exercicio)];
+  ss.forEach(s => regsDe(s).forEach(r => { if (!ordem.includes(r.exercicio)) ordem.push(r.exercicio); }));
+  const cargaEm = (s, ex) => { const r = regsDe(s).find(x => x.exercicio === ex); return !r || !r.feito ? null : r.carga > 0 ? r.carga : 0; };
+  const subiram = [];
+  const cargas = ordem.filter(ex => ss.some(s => cargaEm(s, ex) != null)).map(ex => {
+    const vs = ss.map(s => cargaEm(s, ex)), pri = vs.find(v => v > 0), ul = vs[n - 1], up = pri && ul > pri;
+    if (up) subiram.push(`${ex} ${fmtKg(pri)} → ${fmtKg(ul)}`);
+    return `<div class="cmp-l" style="grid-template-columns: minmax(0, 1fr) repeat(${n}, 46px)"><span class="nm small">${esc(ex)}</span>${vs.map((v, k) => `<span class="${k === n - 1 ? (up ? 'tx-bom b' : 'b') : ''}">${v == null ? '—' : v ? fmtKg(v) : '✓'}</span>`).join('')}</div>`;
+  }).join('');
+  // o que mudou entre a 1ª e a última
+  let mudou = '';
+  const dD = num(B.duracao) != null && num(A.duracao) != null ? num(B.duracao) - num(A.duracao) : null;
+  if (dD != null) {
+    const dif = k => (num(B[k]) || 0) - (num(A[k]) || 0), parts = [['série', dif('execucao')], ['descanso', dif('descanso')], ['troca', dif('troca')]];
+    const maior = [...parts].sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0];
+    const sinal = v => (v >= 0 ? '+' : '−') + Math.round(Math.abs(v)) + ' min';
+    const titulo = Math.abs(dD) < 3 ? `Duração parecida desde ${fmtData(A.data)}` : `${sinal(dD)} desde ${fmtData(A.data)}${Math.abs(maior[1]) >= Math.abs(dD) * .6 && Math.sign(maior[1]) === Math.sign(dD) ? `, quase tudo ${maior[0]}` : ''}`;
+    mudou = `<div class="mudou"><div class="k">O QUE MUDOU</div><b>${titulo}</b><div class="small">${parts.map(([k, v]) => `${k.replace(/^./, c => c.toUpperCase())} ${sinal(v)}`).join(' · ')}.${subiram.length ? ` Cargas: ${esc(subiram.join(', '))}.` : ''}</div></div>`;
+  }
+  return chips + mudou + `
+    <div class="card cmp"><div class="cmp-l h" style="${cols}"><span></span>${ss.map((s, k) => `<span class="${k === n - 1 ? 'b' : ''}">${fmtData(s.data)}</span>`).join('')}</div>
+      ${resumo}<div class="cmp-bs">${barras}
+      <div class="small muted cmp-leg"><span><i style="background:var(--c-exec)"></i>série</span><span><i style="background:var(--c-desc)"></i>descanso</span><span><i style="background:var(--c-troca)"></i>troca</span></div></div></div>
+    <h2>Cargas (kg)</h2>
+    <div class="card cmp">${cargas}<div class="small muted" style="padding-top:8px"><span class="tx-bom">verde</span> = subiu desde a 1ª vez · ✓ = sem carga · — = não feito</div></div>`;
+}
+
+// ---------------------------------------------------------------- esforço ao concluir o exercício
+function perguntarEsforco(i) {
+  const it = S.form && S.form.itens[i]; if (!it) return;
+  fecharEsforco();
+  const kr = planoDe(it).slice(0, (it.serT || []).length), reps = kr.map(x => num(x.reps)).filter(x => x != null);
+  const info = [plural((it.serT || []).length || num(it.seriesTotal) || 0, 'série'), num(it.carga) ? `${fmtKg(num(it.carga))} kg${reps.length && reps.every(x => x === reps[0]) ? ' × ' + reps[0] : ''}` : ''].filter(Boolean).join(' · ');
+  const bg = document.createElement('div');
+  bg.className = 'sheet'; bg.id = 'esf'; bg.dataset.i = i;
+  bg.innerHTML = `<div class="painel esf" role="dialog" aria-modal="true" aria-label="Como foi a última série">
+    <div class="esf-top"><span class="ach-ic bem">${icoSvg('facil').replace('M12 19V5M6 11l6-6 6 6', 'M5 12l5 5 9-10')}</span><div><b>${esc(it.exercicio)} concluído</b><div class="small muted">${esc(info)}</div></div></div>
+    <div class="esf-q">Como foi a última série?</div>
+    <button class="esf-op facil" onclick="marcarEsforco(${i}, 'facil')"><span><b>Fácil</b><small>sobrariam 3 ou mais reps</small></span><em>sobe carga</em></button>
+    <button class="esf-op ponto" onclick="marcarEsforco(${i}, 'ponto')"><span><b>No ponto</b><small>sobrariam 1 ou 2</small></span><em>+1 rep</em></button>
+    <button class="esf-op limite" onclick="marcarEsforco(${i}, 'limite')"><span><b>No limite</b><small>não sairia mais nenhuma</small></span><em>mantém</em></button>
+    <div class="row" style="flex-wrap:nowrap; margin-top:4px"><button class="btn ghost" style="flex:1" onclick="fecharEsforco(); reabrirEx(${i})">↺ Desfazer</button>
+      <button class="btn ghost" style="flex:1" onclick="fecharEsforco()">Pular</button></div></div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) fecharEsforco(); });
+  // o "Desfazer" do aviso passa para dentro da janela (o aviso ficaria por baixo dela)
+  const t = $('#toast'); if (t) { clearTimeout(toast._t); t.classList.remove('on', 'acao'); }
+  document.body.appendChild(bg);
+}
+function fecharEsforco() { document.getElementById('esf')?.remove(); }
+function marcarEsforco(i, v) {
+  const it = S.form && S.form.itens[i];
+  if (it) { it.esforco = v; salvarRascunho(); toast(`${it.exercicio}: ${ESF[v]}`); }
+  fecharEsforco();
 }
 
 function desenharGraficos() {
