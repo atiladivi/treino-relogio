@@ -92,7 +92,10 @@ class MainActivity : Activity() {
     private fun abrir(i: Intent?) {
         val d = i?.data
         val chave = if (d?.scheme == "treino" && d.host == "chave") d.lastPathSegment else null
-        web.loadUrl(if (chave.isNullOrBlank()) URL_APP else URL_APP + "#" + Uri.encode(chave))
+        val url = if (chave.isNullOrBlank()) URL_APP else URL_APP + "#" + Uri.encode(chave)
+        // com internet, pergunta ao GitHub se a página mudou (o GitHub manda guardar por 10 min e a versão
+        // nova demorava a aparecer); sem internet, abre a cópia guardada
+        if (online()) web.loadUrl(url, mapOf("Cache-Control" to "no-cache", "Pragma" to "no-cache")) else web.loadUrl(url)
     }
 
     override fun onNewIntent(intent: Intent) {
