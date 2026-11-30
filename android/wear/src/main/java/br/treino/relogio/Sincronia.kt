@@ -209,10 +209,14 @@ object Sincronia {
     @Synchronized fun alerta(): Alerta {
         val e = atual(); val agora = System.currentTimeMillis()
         val treino = emTreino(e)
+        // celular parado só vibra quando o relógio depende dele ("Aguardando o celular"); nas séries e
+        // descansos os toques ficam guardados e chegam com a hora certa, então só o ponto amarelo avisa
+        val espera = e?.optString("modo") == "espera"
         if (!(parado && treino)) { paradoDesde = 0; avisouParado = 0 }
         else {
             if (paradoDesde == 0L) paradoDesde = agora
-            if (agora - avisouParado >= 120000) { avisouParado = agora; flashDesde = agora; return Alerta.PARADO }
+            if (!espera) avisouParado = 0   // ao chegar em "Aguardando o celular" avisa na hora
+            else if (agora - avisouParado >= 120000) { avisouParado = agora; flashDesde = agora; return Alerta.PARADO }
         }
         // troca de aparelho não é descanso: sem meta, sem vibração
         if (treino && e!!.optString("modo") == "desc" && !e.optBoolean("troca") && !e.optBoolean("pausado")) {

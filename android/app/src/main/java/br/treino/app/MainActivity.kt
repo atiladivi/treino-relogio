@@ -67,6 +67,9 @@ class MainActivity : Activity() {
             mediaPlaybackRequiresUserGesture = false // bipe do fim do descanso
             cacheMode = if (online()) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_CACHE_ELSE_NETWORK
         }
+        // o processo da página não perde prioridade quando ninguém está vendo (tela apagada): sem isso o
+        // Android congelava a página ~1 min depois e ela parava de ler os toques do relógio (treino de 30/11)
+        web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         web.addJavascriptInterface(Ponte(), "Android")
         web.webViewClient = object : WebViewClient() {
             // páginas de fora abrem no navegador
