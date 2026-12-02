@@ -17,6 +17,7 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -42,7 +43,18 @@ class MainActivity : Activity() {
         @Volatile var instancia: MainActivity? = null
     }
 
-    private lateinit var web: WebView
+    /** WebView que, com treino rodando, nunca "fica invisível" para a página. Com a tela bloqueada o Android avisa
+     *  o WebView que a janela sumiu; a página passava a "oculta" e era congelada ~1 min depois (diário de 30/11 e
+     *  02/12: até 11 min sem ler os toques do relógio, mesmo com a prioridade do processo alta). Dizendo sempre
+     *  "visível", ela segue rodando (o serviço em primeiro plano e o wake lock mantêm o processo acordado). */
+    private class WebTreino(ctx: Context) : WebView(ctx) {
+        @Volatile var manterVisivel = false
+        override fun onWindowVisibilityChanged(visibility: Int) {
+            super.onWindowVisibilityChanged(if (manterVisivel) View.VISIBLE else visibility)
+        }
+    }
+
+    private lateinit var web: WebTreino
     private val laco = Handler(Looper.getMainLooper())
     @Volatile private var ativo = false
     /** Com treino rodando, chama a página a cada 3 s: com o app em segundo plano o WebView pode segurar
@@ -59,7 +71,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         instancia = this
-        web = WebView(this)
+        web = WebTreino(this)
         setContentView(web)
         web.settings.apply {
             javaScriptEnabled = true
@@ -144,6 +156,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (agora) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                web.manterVisivel = agora
                 if (agora && !ativo) { ativo = true; laco.postDelayed(tique, 3000) }
                 if (!agora) { ativo = false; laco.removeCallbacks(tique) }
             }

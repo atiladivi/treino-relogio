@@ -394,6 +394,12 @@ button.ach-li { cursor: pointer; }
 .esf-op.facil { background: var(--good-soft); } .esf-op.facil b, .esf-op.facil em { color: var(--good); }
 .esf-op.ponto { background: var(--accent-soft); } .esf-op.ponto b, .esf-op.ponto em { color: var(--accent); }
 .esf-op.limite { background: var(--gold-soft); } .esf-op.limite b, .esf-op.limite em { color: var(--gold); }
+.esf-in { border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--ink-2); }
+.esf-in > div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .esf-in b { color: var(--ink); }
+.esf-in .esf-bs { display: flex; gap: 6px; }
+.esf-in .esf-bs button { flex: 1; height: 34px; border: 0; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; }
+.esf-in .facil { background: var(--good-soft); color: var(--good); } .esf-in .ponto { background: var(--accent-soft); color: var(--accent); }
+.esf-in .limite { background: var(--gold-soft); color: var(--gold); } .esf-in .esf-bs .x { flex: none; width: 34px; background: var(--surface-2); color: var(--ink-3); }
 
 /* fichas */
 .ficha-dia { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
@@ -558,6 +564,7 @@ body.modo-foco #toast { bottom: calc(18px + env(safe-area-inset-bottom)); } /* p
 .foco .obsf { font-size: 13.5px; color: var(--ink-2); margin: -4px 0 0; line-height: 1.35; flex: none;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .foco > * { flex-shrink: 0; } .foco > .rolar { flex-shrink: 1; }
+.foco .rolar > * { flex-shrink: 0; } /* a tabela não encolhe: quem rola é .rolar (antes as últimas séries ficavam cortadas, 02/12) */
 .banda.feito ~ .rolar .sr-l.ok input { border-color: var(--line); background: var(--surface); } /* corrigindo: campos com borda */
 .banda.feito { background: var(--good-soft); } .banda.feito small { color: var(--good); } .banda.feito b { font-size: 20px; }
 .segs2 { display: grid; gap: 6px; }
@@ -650,7 +657,7 @@ body.modo-foco #toast { bottom: calc(18px + env(safe-area-inset-bottom)); } /* p
 .banda .barra { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--gold); transition: width 1s linear; }
 .banda.over .barra { background: var(--bad); }
 .series-t { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.series-t .sr-h, .series-t .sr-l { display: grid; grid-template-columns: 40px minmax(0, 1fr) 70px 58px 30px; gap: 6px; align-items: center; padding: 5px 10px; }
+.series-t .sr-h, .series-t .sr-l { display: grid; grid-template-columns: 40px minmax(0, 1fr) 70px 58px 30px; gap: 6px; align-items: center; padding: 3px 10px; }
 .series-t .sr-h { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--ink-3); padding-top: 9px; }
 .series-t .sr-h span:nth-child(n+3) { text-align: center; }
 .series-t .sr-l { border-top: 1px solid var(--surface-2); }
@@ -1422,6 +1429,11 @@ function logRel(ev, extra) {
   R.log.push(Object.assign({ t: Date.now(), ev, vis: document.visibilityState }, extra || {}));
   if (R.log.length > 40) R.log.shift();
 }
+// campos de número (kg, reps, drops): o OK/Enter do teclado fecha o teclado em vez de pular para o próximo campo
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (e.key === 'Enter' && t && t.tagName === 'INPUT' && t.type === 'number') { e.preventDefault(); t.blur(); }
+});
 document.addEventListener('freeze', () => logRel('congelou'));   // Chrome congelou a aba (segundo plano)
 document.addEventListener('resume', () => logRel('descongelou'));
 addEventListener('pagehide', () => logRel('saiu'));
@@ -1492,7 +1504,8 @@ function aplicarComando(c) {
   if (!(t > 0) || t > agora()) t = agora();
   else if (!f.inicio && agora() - t > 10 * 60000) t = agora(); // prévia: toque velho não volta o início do treino
   if (c.acao === 'terminei' && emExecucao(it) && n === c.serie) {
-    terminarSerie(i, Math.max(t, ultSerie(it).ini));
+    R.aplicando = true;
+    try { terminarSerie(i, Math.max(t, ultSerie(it).ini)); } finally { R.aplicando = false; }
     toast(`⌚ ${n}ª série terminada no relógio`); reg('ok');
   } else if (c.acao === 'comecar' && !emExecucao(it) && !it.feito && n === c.serie - 1) {
     comecarSerie(i, f.inicio ? Math.max(t, ultimoEvento(f)) : t);
@@ -1824,6 +1837,7 @@ function telaFoco() {
       <button class="btn small" onclick="abrirDetalhe(${i})">Detalhes</button></div></div>
     ${chipsFoco(it)}
     ${obs ? `<p class="obsf">${esc(obs)}</p>` : ''}
+    ${esforcoInline()}
     ${banda}
     <div class="rolar">${tabelaSeries(i)}
     ${dropsHtml}</div>
@@ -1968,9 +1982,9 @@ function tabelaSeries(i) {
       const antTxt = aq ? fmtKR(aq) : pt ? '—' : !ant.length && ult && ult.carga != null ? `${fmtKg(ult.carga)} kg` : '—';
       const nome = `da ${k + 1}ª série${pt ? `, ${pt + 1}ª parte` : ''}`;
       return `<div class="sr-l ${st} ${pt ? 'parte' : ''}"><span class="sn">${pt ? '↳' : k + 1}${!pt && !rf.partes && drop && k === p.length - 1 ? '<em>D</em>' : ''}</span><span class="sa">${antTxt}</span>
-      <input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(q.kg)}" placeholder="kg" data-kr="${i}-${k}-${pt}-kg"
+      <input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(q.kg)}" placeholder="kg" data-kr="${i}-${k}-${pt}-kg" enterkeyhint="done"
         aria-label="Carga ${nome}" oninput="mudarKR(${i}, ${k}, 'kg', this.value, ${pt})" onfocus="this.select()">
-      <input type="number" inputmode="numeric" step="1" min="0" value="${esc(q.reps)}" placeholder="${esc(dica || 'reps')}" data-kr="${i}-${k}-${pt}-reps"
+      <input type="number" inputmode="numeric" step="1" min="0" value="${esc(q.reps)}" placeholder="${esc(dica || 'reps')}" data-kr="${i}-${k}-${pt}-reps" enterkeyhint="done"
         aria-label="Repetições ${nome}" oninput="mudarKR(${i}, ${k}, 'reps', this.value, ${pt})" onfocus="this.select()">
       <span class="sk">${pt ? '' : feita ? '✓' : k === cur && exec ? '●' : ''}</span></div>`;
     }).join('');
@@ -2174,7 +2188,9 @@ function concluir(i, tRel) {
   salvarRascunho(); redesenharCard(i);
   document.getElementById('ex-' + i)?.classList.add('concluiu');
   atualizarCrono(true);
-  if (comTempo()) perguntarEsforco(i); // como foi a última série (vira o "próximo passo" na Evolução)
+  // como foi a última série (vira o "próximo passo" na Evolução). Concluído pelo relógio: a pergunta fica na
+  // tela, sem janela por cima do botão (em 02/12 o toque em "Começar" caiu na janela e a série não começou)
+  if (comTempo()) { if (R.aplicando) { S.esfPend = { f, i }; redesenharCard(); } else perguntarEsforco(i); }
 }
 /** Redesenha a lista, o rodapé e o painel aberto (o nome ficou por compatibilidade). */
 function redesenharCard() {
@@ -3103,6 +3119,17 @@ function marcarEsforco(i, v) {
   const it = S.form && S.form.itens[i];
   if (it) { it.esforco = v; salvarRascunho(); toast(`${it.exercicio}: ${ESF[v]}`); }
   fecharEsforco();
+  if (S.esfPend != null) { S.esfPend = null; redesenharCard(); }
+}
+/** Pergunta do esforço dentro da tela do exercício (exercício concluído pelo relógio). */
+function esforcoInline() {
+  const p = S.esfPend, k = p && p.i, it = p && p.f === S.form && S.form.itens[k];
+  if (!it || !it.feito || it.esforco) { S.esfPend = null; return ''; }
+  return `<div class="esf-in"><div><b>${esc(it.exercicio)}</b> · como foi a última série?</div>
+    <div class="esf-bs"><button class="facil" onclick="marcarEsforco(${k}, 'facil')">Fácil</button>
+    <button class="ponto" onclick="marcarEsforco(${k}, 'ponto')">No ponto</button>
+    <button class="limite" onclick="marcarEsforco(${k}, 'limite')">No limite</button>
+    <button class="x" onclick="S.esfPend = null; redesenharCard()" aria-label="Pular a pergunta">×</button></div></div>`;
 }
 
 function desenharGraficos() {
