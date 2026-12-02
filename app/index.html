@@ -1434,6 +1434,14 @@ document.addEventListener('keydown', e => {
   const t = e.target;
   if (e.key === 'Enter' && t && t.tagName === 'INPUT' && t.type === 'number') { e.preventDefault(); t.blur(); }
 });
+// teclado que mostra "Próximo" em vez de OK (ignora o enterkeyhint): o foco pula sozinho para o campo seguinte.
+// Se um campo de número recebe o foco vindo de outro sem toque na tela, foi o "Próximo": fecha o teclado.
+let toqueEm = 0;
+document.addEventListener('pointerdown', () => { toqueEm = Date.now(); }, true);
+document.addEventListener('focusin', e => {
+  const t = e.target, de = e.relatedTarget;
+  if (t && t.type === 'number' && de && de.type === 'number' && Date.now() - toqueEm > 700) t.blur();
+}, true);
 document.addEventListener('freeze', () => logRel('congelou'));   // Chrome congelou a aba (segundo plano)
 document.addEventListener('resume', () => logRel('descongelou'));
 addEventListener('pagehide', () => logRel('saiu'));
@@ -1823,7 +1831,7 @@ function telaFoco() {
   const drops = it.drops || [];
   const ultimaSerie = total && serieCarga >= total;
   const dropsHtml = ehDrop(it) && !repsDaFicha(it).partes && (ultimaSerie || drops.length) ? `<div class="dropsl"><b>⚡ Drops</b><div class="drops">
-      ${drops.map((d, k) => `<span class="drop"><input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(d)}" placeholder="0"
+      ${drops.map((d, k) => `<span class="drop"><input type="number" inputmode="decimal" enterkeyhint="done" step="0.5" min="0" value="${esc(d)}" placeholder="0"
           aria-label="Peso do drop ${k + 1}" oninput="mudarDrop(${i}, ${k}, this.value)" onfocus="this.select()"><button onclick="removerDrop(${i}, ${k})" aria-label="Tirar o drop ${k + 1}">×</button></span>`).join('')}
       <button class="btn small" onclick="adicionarDrop(${i})">+ drop</button></div></div>` : '';
   const btn = exec ? `<button class="btn primary grande exec" onclick="acaoSerie(${i})">✓ Terminei a ${n}ª série</button>`
@@ -2080,7 +2088,7 @@ function stepperCarga(i) {
   const it = S.form.itens[i];
   return `<div class="carga-box"><div class="stepper">
       <button onclick="passo(${i},-0.5)" aria-label="Diminuir 0,5 kg">−</button>
-      <input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(it.carga)}" placeholder="0" data-carga="${i}" aria-label="Carga em kg"
+      <input type="number" inputmode="decimal" enterkeyhint="done" step="0.5" min="0" value="${esc(it.carga)}" placeholder="0" data-carga="${i}" aria-label="Carga em kg"
              oninput="mudarCarga(${i}, this.value)" onfocus="this.select()">
       <button onclick="passo(${i},0.5)" aria-label="Aumentar 0,5 kg">+</button>
     </div><span class="unit">kg</span></div>`;
@@ -2130,7 +2138,7 @@ function detalheHtml(i) {
     <div class="campo"><span>Carga</span>${stepperCarga(i)}</div>
     <div class="campo"><span>Drops</span>
       <div class="drops">
-        ${drops.map((d, k) => `<span class="drop"><input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(d)}" placeholder="0"
+        ${drops.map((d, k) => `<span class="drop"><input type="number" inputmode="decimal" enterkeyhint="done" step="0.5" min="0" value="${esc(d)}" placeholder="0"
             aria-label="Peso do drop ${k + 1}" oninput="mudarDrop(${i}, ${k}, this.value)" onfocus="this.select()"><button onclick="removerDrop(${i}, ${k})" aria-label="Tirar o drop ${k + 1}">×</button></span>`).join('')}
         <button class="btn small" onclick="adicionarDrop(${i})">+ drop</button>
       </div>
