@@ -676,6 +676,24 @@ body.modo-foco #toast { bottom: calc(18px + env(safe-area-inset-bottom)); } /* p
 .series-t .sr-l.parte .sn { color: var(--t-m); font-size: 15px; }
 .series-t .sr-pe { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 4px 4px; border-top: 1px solid var(--surface-2); font-size: 12px; color: var(--ink-3); }
 .foco .esp { flex: 1; }
+/* suplementos e medicações */
+.uso-h { font-size: 14px; color: var(--ink-3); font-weight: 600; margin: 14px 2px 8px; }
+.uso-c h3 { margin: 0 0 2px; }
+.uso-ico { font-size: 22px; line-height: 1.2; width: 28px; text-align: center; }
+.uso-dose { font-weight: 500; color: var(--accent); white-space: nowrap; }
+.uso-b { margin-top: 10px; gap: 8px; }
+.uso-p { display: flex; align-items: center; gap: 6px; padding: 8px 0; }
+.uso-p + .uso-p { border-top: 1px solid var(--line); }
+.uso-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.uso-chips .chip { padding: 5px 11px; font-size: 13px; }
+.uso-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#uso .field { margin-bottom: 0; }
+#uso div.field { font-size: 13px; color: var(--ink-2); }
+#uso input[type=number], #uso input[type=time] { display: block; width: 100%; margin-top: 4px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 15px; }
+#uso select { min-height: 40px; }
+#uso .painel.busy { opacity: .6; pointer-events: none; }
+.uso-dia { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
 </style>
 </head>
 <body>
@@ -686,6 +704,7 @@ body.modo-foco #toast { bottom: calc(18px + env(safe-area-inset-bottom)); } /* p
   <button data-tab="evolucao"><span class="ico">📈</span>Evolução</button>
   <button data-tab="fichas"><span class="ico">📋</span>Fichas</button>
   <button data-tab="guia"><span class="ico">📖</span>Guia</button>
+  <button data-tab="uso"><span class="ico">💊</span>Uso</button>
 </nav>
 <div id="toast"></div>
 
@@ -1640,6 +1659,7 @@ function render() {
   if (S.tab === 'evolucao') { m.innerHTML = telaEvolucao(); desenharGraficos(); }
   if (S.tab === 'fichas') m.innerHTML = telaFichas();
   if (S.tab === 'guia') m.innerHTML = telaGuia();
+  if (S.tab === 'uso') m.innerHTML = telaUso();
 }
 document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) irPara(b.dataset.tab); });
 
@@ -2597,6 +2617,7 @@ function cardSessao(s) {
     </div>
     ${aberta ? `
       ${s.duracao ? `<div style="margin-top:10px"><div class="small"><b>⏱ ${fmtMin(s.duracao)}</b>${s.inicio ? ` · ${esc(s.inicio)}–${esc(s.fim)}` : ''}${s.fcMed ? ` · ♥ média ${s.fcMed} · pico ${s.fcMax}` : ''}</div>${barraTempos(s)}</div>` : ''}
+      ${usoNoDia(s.data).length ? `<div class="uso-dia">💊 Em uso: ${usoNoDia(s.data).map(u => `${usoCurto(u)}${u.quando ? ` <span class="muted">(${esc(u.quando)})</span>` : ''}`).join(' · ')}</div>` : ''}
       ${graficoFc(s, regs)}
       <table class="t" style="margin-top:10px">
         <tr><th>Exercício</th><th class="num">Carga</th><th class="num">vs. anterior</th></tr>
@@ -3271,6 +3292,150 @@ function guiaHtml() {
           <b>${esc(e.exercicio)}</b></button>`;
       }).join('')}</div>` : ''}</div>`;
   }).join('');
+}
+// ====================================================================== USO (suplementos, pré-treinos, medicações)
+// Cada linha da aba "Suplementos e medicações" é um período: vale de `desde` até `ate` (vazio = ainda em uso).
+// "Mudar" fecha o período no dia anterior e abre outro; "Parar" põe a data de fim. Nada é apagado (só "Corrigir" → Apagar).
+const USO_TIPOS = ['Pré-treino', 'Suplemento', 'Medicação', 'Outro'];
+const USO_ICO = { 'Pré-treino': '⚡', 'Suplemento': '🥤', 'Medicação': '💊', 'Outro': '•' };
+const USO_UNID = ['g', 'mg', 'mcg', 'ml', 'UI', 'scoop', 'cápsula', 'comprimido', 'gota', 'dose'];
+const USO_QUANDO = ['Antes do treino', 'Durante o treino', 'Depois do treino', 'Ao acordar', 'Com o café da manhã', 'No almoço', 'No jantar', 'Antes de dormir', 'Outro'];
+const USO_SEM = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']; // getDay(): dom=0 → índice 6
+const usos = () => (S.d && S.d.uso) || [];
+const diaAntes = iso => { const d = dataDe(iso); d.setDate(d.getDate() - 1); return isoDe(d); };
+const usoAtivo = (u, iso) => u.desde && u.desde <= iso && (!u.ate || u.ate >= iso);
+const usoDias = f => USO_SEM.filter(d => new RegExp('\\b' + d + '\\b', 'i').test(String(f || '')));
+/** O que estava em uso numa data (respeita "dias da semana"). */
+function usoNoDia(iso) {
+  const dia = USO_SEM[(dataDe(iso).getDay() + 6) % 7];
+  return usos().filter(u => usoAtivo(u, iso) && (!usoDias(u.freq).length || usoDias(u.freq).includes(dia)));
+}
+const fmtDose = u => [u.dose !== '' && u.dose != null ? String(u.dose).replace('.', ',') : '', u.unidade].filter(Boolean).join(' ');
+const fmtQuando = u => [u.quando, u.hora].filter(Boolean).join(' · ');
+const usoCurto = u => `${esc(u.item)}${fmtDose(u) ? ' ' + esc(fmtDose(u)) : ''}`;
+
+function telaUso() {
+  const h = hoje(), todos = usos();
+  const ativos = todos.filter(u => usoAtivo(u, h) || u.desde > h);
+  const passados = todos.filter(u => u.ate && u.ate < h).sort((a, b) => b.ate.localeCompare(a.ate));
+  const ord = u => { const i = USO_TIPOS.indexOf(u.tipo); return i < 0 ? 9 : i; };
+  ativos.sort((a, b) => ord(a) - ord(b) || a.item.localeCompare(b.item));
+  const card = u => {
+    const fut = u.desde > h, n = diasEntre(u.desde, h) + 1;
+    return `<div class="card uso-c">
+      <div class="row" style="align-items:flex-start">
+        <span class="uso-ico">${USO_ICO[u.tipo] || '•'}</span>
+        <div style="flex:1; min-width:0">
+          <h3>${esc(u.item)} ${fmtDose(u) ? `<span class="uso-dose">${esc(fmtDose(u))}</span>` : ''}</h3>
+          ${u.marca ? `<div class="small muted">${esc(u.marca)}</div>` : ''}
+          <div class="small">${[fmtQuando(u), u.freq].filter(Boolean).map(esc).join(' · ')}</div>
+          ${u.obs ? `<div class="small muted">📝 ${esc(u.obs)}</div>` : ''}
+          <div class="small muted">${fut ? `começa ${fmtData(u.desde)}` : `desde ${fmtData(u.desde, true)}${u.ate ? ` até ${fmtData(u.ate)}` : ''} · ${plural(n, 'dia')}`}</div>
+        </div>
+        ${u.tipo ? `<span class="badge">${esc(u.tipo)}</span>` : ''}
+      </div>
+      <div class="row uso-b">
+        <button class="btn small" onclick="abrirUso('mudar', ${jsArg(u.id)})">Mudar</button>
+        <button class="btn small" onclick="abrirUso('parar', ${jsArg(u.id)})">Parar</button>
+        <span class="spacer"></span>
+        <button class="btn small ghost" onclick="abrirUso('editar', ${jsArg(u.id)})">Corrigir</button>
+      </div></div>`;
+  };
+  return `<h1>Suplementos e medicações</h1>
+    <p class="small muted">Cadastre uma vez: fica valendo todo dia até você mudar ou parar. O histórico de cada treino mostra o que estava em uso naquele dia.</p>
+    <button class="btn primary" style="width:100%; margin-bottom:12px" onclick="abrirUso('novo')">+ Adicionar</button>
+    ${ativos.length ? `<h2 class="uso-h">Em uso · ${ativos.length}</h2>${ativos.map(card).join('')}`
+      : `<div class="card empty">Nada cadastrado ainda.<br><span class="small">Pré-treino, creatina, whey, medicação… com dose, horário e marca.</span></div>`}
+    ${passados.length ? `<h2 class="uso-h">Histórico</h2><div class="card">${passados.map(u => `
+      <div class="uso-p"><div style="flex:1; min-width:0"><b>${usoCurto(u)}</b>${u.marca ? ` <span class="small muted">${esc(u.marca)}</span>` : ''}
+        <div class="small muted">${fmtData(u.desde, true)} → ${fmtData(u.ate, true)} · ${plural(diasEntre(u.desde, u.ate) + 1, 'dia')}${fmtQuando(u) ? ' · ' + esc(fmtQuando(u)) : ''}</div></div>
+        ${ativos.some(a => a.item === u.item) ? '' : `<button class="btn small ghost" onclick="abrirUso('voltar', ${jsArg(u.id)})">Usar de novo</button>`}
+        <button class="ico-btn" style="font-size:15px" onclick="abrirUso('editar', ${jsArg(u.id)})" aria-label="Corrigir">✎</button></div>`).join('')}</div>` : ''}`;
+}
+
+/** Janela do formulário. modo: novo | mudar | parar | editar | voltar */
+function abrirUso(modo, id) {
+  fecharUso();
+  const base = usos().find(u => String(u.id) === String(id)) || {};
+  const q = String(base.quando || '');
+  const m = q.match(/^(\d+) min antes do treino$/);
+  const fr = base.freq || 'Todo dia';
+  S.uf = { modo, id: base.id || '', item: base.item || '', tipo: base.tipo || '', marca: base.marca || '', dose: base.dose ?? '',
+    unidade: base.unidade || '', quando: m ? 'Antes do treino' : USO_QUANDO.includes(q) || !q ? q : 'Outro', quandoTxt: m || USO_QUANDO.includes(q) ? '' : q,
+    minAntes: m ? m[1] : '', hora: base.hora || '', obs: base.obs || '',
+    freqModo: usoDias(fr).length ? 'Dias da semana' : ['Todo dia', 'Dias de treino'].includes(fr) ? fr : 'Outro',
+    freqTxt: usoDias(fr).length || ['Todo dia', 'Dias de treino'].includes(fr) ? '' : fr, dias: usoDias(fr),
+    desde: modo === 'editar' ? base.desde : hoje(), ate: modo === 'editar' ? base.ate || '' : hoje() };
+  const bg = document.createElement('div');
+  bg.className = 'sheet det-sheet'; bg.id = 'uso';
+  bg.innerHTML = `<div class="painel" role="dialog" aria-modal="true">${usoForm()}</div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) fecharUso(); });
+  document.body.appendChild(bg);
+}
+function fecharUso() { document.getElementById('uso')?.remove(); }
+function redesenharUso() { const p = document.querySelector('#uso .painel'); if (p) { const t = p.scrollTop; p.innerHTML = usoForm(); p.scrollTop = t; } }
+function setUf(k, v) { S.uf[k] = S.uf[k] === v && k !== 'freqModo' ? '' : v; redesenharUso(); }
+function diaUf(d) { const a = S.uf.dias; S.uf.dias = a.includes(d) ? a.filter(x => x !== d) : USO_SEM.filter(x => x === d || a.includes(x)); redesenharUso(); }
+function usoForm() {
+  const u = S.uf, titulo = { novo: 'Adicionar', mudar: 'Mudar ' + u.item, parar: 'Parar ' + u.item, editar: 'Corrigir ' + u.item, voltar: 'Usar de novo' }[u.modo];
+  const inp = (k, ph, tipo = 'text', extra = '') => `<input type="${tipo}" value="${esc(u[k])}" placeholder="${esc(ph)}" oninput="S.uf.${k} = this.value" ${extra}>`;
+  const chips = (k, lista) => `<div class="uso-chips">${lista.map(v => `<button type="button" class="chip ${u[k] === v ? 'on' : ''}" onclick="setUf('${k}', ${jsArg(v)})">${esc(v)}</button>`).join('')}</div>`;
+  const cab = `<div class="grab"></div><div class="dh"><div style="flex:1; min-width:0"><h2>${esc(titulo)}</h2>
+    ${u.modo === 'mudar' ? '<div class="small muted">O que valia até ontem fica guardado no histórico</div>' : ''}
+    ${u.modo === 'editar' ? '<div class="small muted">Corrige o registro sem criar um período novo</div>' : ''}</div>
+    <button class="ico-btn" onclick="fecharUso()" aria-label="Fechar">✕</button></div>`;
+  if (u.modo === 'parar') return cab + `
+    <label class="field">Último dia que tomou<input type="date" value="${esc(u.ate)}" oninput="S.uf.ate = this.value"></label>
+    <button class="btn primary" onclick="salvarUf()">Parar</button>`;
+  const nomes = [...new Set(usos().map(x => x.item))];
+  return cab + `
+    <label class="field">Nome<input type="text" list="uso-nomes" value="${esc(u.item)}" placeholder="Ex.: Creatina, Cafeína, Whey…" oninput="S.uf.item = this.value"></label>
+    <datalist id="uso-nomes">${nomes.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="field">Tipo${chips('tipo', USO_TIPOS)}</div>
+    <label class="field">Marca / produto${inp('marca', 'Opcional')}</label>
+    <div class="uso-2"><label class="field">Dose${inp('dose', 'Ex.: 5', 'number', 'inputmode="decimal" step="any"')}</label>
+      <label class="field">Unidade<select onchange="S.uf.unidade = this.value"><option value=""></option>${USO_UNID.map(x => `<option ${u.unidade === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
+    <div class="field">Quando${chips('quando', USO_QUANDO)}</div>
+    ${u.quando === 'Antes do treino' ? `<label class="field">Quantos minutos antes${inp('minAntes', 'Ex.: 30', 'number', 'inputmode="numeric"')}</label>` : ''}
+    ${u.quando === 'Outro' ? `<label class="field">Descreva${inp('quandoTxt', 'Ex.: em jejum, 2× ao dia')}</label>` : ''}
+    <label class="field">Horário (opcional)<input type="time" value="${esc(u.hora)}" oninput="S.uf.hora = this.value"></label>
+    <div class="field">Frequência${chips('freqModo', ['Todo dia', 'Dias de treino', 'Dias da semana', 'Outro'])}</div>
+    ${u.freqModo === 'Dias da semana' ? `<div class="uso-chips">${USO_SEM.map(d => `<button type="button" class="chip ${u.dias.includes(d) ? 'on' : ''}" onclick="diaUf('${d}')">${d}</button>`).join('')}</div>` : ''}
+    ${u.freqModo === 'Outro' ? `<label class="field">Descreva${inp('freqTxt', 'Ex.: a cada 7 dias, 5 dias sim 2 não')}</label>` : ''}
+    <label class="field">${u.modo === 'mudar' ? 'Vale a partir de' : 'Começou em'}<input type="date" value="${esc(u.desde)}" oninput="S.uf.desde = this.value"></label>
+    ${u.modo === 'editar' && u.ate ? `<label class="field">Parou em<input type="date" value="${esc(u.ate)}" oninput="S.uf.ate = this.value"></label>` : ''}
+    <label class="field">Observação<textarea placeholder="Opcional: o que sentiu, orientação médica…" oninput="S.uf.obs = this.value">${esc(u.obs)}</textarea></label>
+    <button class="btn primary" onclick="salvarUf()">Salvar</button>
+    ${u.modo === 'editar' ? `<button class="btn danger" onclick="apagarUf()">Apagar este registro</button>` : ''}`;
+}
+async function salvarUf() {
+  const u = S.uf, base = usos().find(x => String(x.id) === String(u.id));
+  let lista;
+  if (u.modo === 'parar') {
+    if (!u.ate || u.ate < base.desde) return toast('A data é antes do início (' + fmtData(base.desde) + ')');
+    lista = [{ ...base, ate: u.ate }];
+  } else {
+    if (!u.item.trim()) return toast('Diga o nome');
+    if (!u.desde) return toast('Diga a data de início');
+    if (u.freqModo === 'Dias da semana' && !u.dias.length) return toast('Escolha os dias da semana');
+    const quando = u.quando === 'Antes do treino' && num(u.minAntes) ? `${num(u.minAntes)} min antes do treino` : u.quando === 'Outro' ? u.quandoTxt.trim() : u.quando;
+    const freq = u.freqModo === 'Dias da semana' ? u.dias.join(', ') : u.freqModo === 'Outro' ? u.freqTxt.trim() : u.freqModo;
+    const campos = { item: u.item.trim(), tipo: u.tipo, marca: u.marca.trim(), dose: u.dose, unidade: u.unidade, quando, hora: u.hora, freq, obs: u.obs.trim() };
+    if (u.modo === 'editar') lista = [{ ...base, ...campos, desde: u.desde, ate: base.ate ? u.ate : '' }];
+    else if (u.modo === 'mudar' && u.desde > base.desde) lista = [{ ...base, ate: diaAntes(u.desde) }, { ...campos, desde: u.desde }];
+    else if (u.modo === 'mudar') lista = [{ ...base, ...campos, desde: u.desde }];
+    else lista = [{ ...campos, desde: u.desde }];
+  }
+  await gravarUso('salvarUso', lista, u.modo === 'parar' ? `${base.item}: parado` : 'Salvo');
+}
+async function apagarUf() {
+  if (!await confirmar(`Apagar o registro de ${S.uf.item}? Use "Parar" se você só deixou de tomar.`, { ok: 'Apagar', perigo: true })) return;
+  await gravarUso('excluirUso', S.uf.id, 'Apagado');
+}
+async function gravarUso(fn, arg, msg) {
+  const p = document.querySelector('#uso .painel'); p?.classList.add('busy');
+  try { indexar(await call(fn, arg)); fecharUso(); render(); toast(msg); }
+  catch (e) { erro(e); } finally { p?.classList.remove('busy'); }
 }
 async function tornarAtiva(ficha) {
   $('#main').classList.add('busy');
