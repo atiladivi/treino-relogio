@@ -3315,7 +3315,22 @@ function guiaHtml() {
 const USO_TIPOS = ['Pré-treino', 'Suplemento', 'Medicação', 'Injetável', 'Outro'];
 const USO_ICO = { 'Pré-treino': '⚡', 'Suplemento': '🥤', 'Medicação': '💊', 'Injetável': '💉', 'Outro': '•' };
 const USO_UNID = ['g', 'mg', 'mcg', 'ml', 'UI', 'scoop', 'cápsula', 'comprimido', 'gota', 'dose'];
-const USO_QUANDO = ['Antes do treino', 'Durante o treino', 'Depois do treino', 'Ao acordar', 'Com o café da manhã', 'No almoço', 'No jantar', 'Antes de dormir', 'Outro'];
+// "Quando" aceita vários momentos (gravados como 'Depois do treino + Lanche da tarde'); cada um é uma vez no dia com a dose
+const USO_QUANDO = ['Ao acordar', 'Com o café da manhã', 'Lanche da manhã', 'No almoço', 'Lanche da tarde', 'Antes do treino', 'Durante o treino',
+  'Depois do treino', 'No jantar', 'Antes de dormir', 'Outro'];
+/** 'Depois do treino + 30 min antes do treino + em jejum' → { quandos:['Antes do treino', 'Depois do treino', 'Outro'], minAntes:'30', quandoTxt:'em jejum' } */
+function quandosDe(q) {
+  const r = { quandos: [], minAntes: '', quandoTxt: '' };
+  String(q || '').split(' + ').map(x => x.trim()).filter(Boolean).forEach(x => {
+    const m = x.match(/^(\d+) min antes do treino$/);
+    const v = m ? 'Antes do treino' : USO_QUANDO.includes(x) ? x : 'Outro';
+    if (m) r.minAntes = m[1];
+    if (v === 'Outro') r.quandoTxt = x;
+    if (!r.quandos.includes(v)) r.quandos.push(v);
+  });
+  return r;
+}
+const vezesDia = u => Math.max(1, String(u.quando || '').split(' + ').filter(x => x.trim()).length);
 const USO_FREQ = ['Todo dia', 'Dias de treino', 'Dias da semana', 'A cada N dias'];
 const USO_SEM = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']; // getDay(): dom=0 → índice 6
 const USO_ESTIM = /cafe[ií]na|teacrine|ioimbina|yohimb|beta.?alanina|citrulina|arginina|sinefrina|capsicum|tirosina|taurina/i;
@@ -3335,7 +3350,7 @@ function usoNoDia(iso) {
   });
 }
 const fmtNum = v => String(Math.round(num(v) * 100) / 100).replace('.', ',');
-const fmtDose = u => [u.dose !== '' && u.dose != null ? fmtNum(u.dose) : '', u.unidade].filter(Boolean).join(' ');
+const fmtDose = u => [u.dose !== '' && u.dose != null ? fmtNum(u.dose) : '', u.unidade, vezesDia(u) > 1 ? `· ${vezesDia(u)}×` : ''].filter(Boolean).join(' ');
 const fmtQuando = u => [u.quando, u.hora].filter(Boolean).join(' · ');
 const usoCurto = u => `${esc(u.item)}${fmtDose(u) ? ' ' + esc(fmtDose(u)) : ''}`;
 
@@ -3355,9 +3370,9 @@ const fmtComp = (cs, sep = '; ') => cs.map(c => [c.nome, c.qtd != null ? fmtNum(
 function somaComp(lista) {
   const m = new Map();
   for (const u of lista) {
-    const d = num(u.dose) ?? 1;
+    const d = (num(u.dose) ?? 1) * vezesDia(u); // num dia de treino todas as vezes contam
     const cs = compDe(u.comp).length ? compDe(u.comp).map(c => ({ ...c, qtd: c.qtd == null ? null : c.qtd * d }))
-      : ['g', 'mg', 'mcg', 'UI', 'ml'].includes(u.unidade) && num(u.dose) != null ? [{ nome: u.item, qtd: num(u.dose), un: u.unidade }] : [];
+      : ['g', 'mg', 'mcg', 'UI', 'ml'].includes(u.unidade) && num(u.dose) != null ? [{ nome: u.item, qtd: d, un: u.unidade }] : [];
     for (const c of cs) {
       const k = sem(c.nome) + '|' + c.un, a = m.get(k);
       if (a) { a.qtd = a.qtd == null || c.qtd == null ? null : a.qtd + c.qtd; a.n++; } else m.set(k, { ...c, n: 1 });
@@ -3368,15 +3383,15 @@ function somaComp(lista) {
 
 // ---- frasco
 /** Unidades por dia, em média ("dias de treino" pelo ritmo dos últimos 28 dias). */
+/** Cada momento do "quando" é uma vez; com "Todo dia", os momentos do treino (antes/durante/depois) só contam nos dias de treino. */
 function usoPorDia(u) {
   const d = num(u.dose) || 1, n = usoCada(u.freq), ds = usoDias(u.freq);
-  if (n) return d / n;
-  if (ds.length) return d * ds.length / 7;
-  if (u.freq === 'Dias de treino') {
-    const h = hoje(), t = X.sessoes.filter(s => s.data <= h && diasEntre(s.data, h) < 28).length;
-    return d * (t ? t / 28 : 3.5 / 7);
-  }
-  return d;
+  const h = hoje(), t = X.sessoes.filter(s => s.data <= h && diasEntre(s.data, h) < 28).length;
+  const ritmoTreino = t ? t / 28 : 3.5 / 7;
+  const ritmo = n ? 1 / n : ds.length ? ds.length / 7 : u.freq === 'Dias de treino' ? ritmoTreino : 1;
+  const momentos = String(u.quando || '').split(' + ').filter(x => x.trim());
+  if (!momentos.length) return d * ritmo;
+  return momentos.reduce((a, q) => a + d * (u.freq === 'Todo dia' && /treino/i.test(q) ? ritmoTreino : ritmo), 0);
 }
 /** Último dia estimado com conteúdo no frasco (null sem frasco cadastrado). */
 function fimFrasco(u) {
@@ -3513,17 +3528,15 @@ function abrirUso(modo, id, pre) {
   fecharUso();
   if (!pre && modo !== 'novo') S.ufFila = null;
   const base = usos().find(u => String(u.id) === String(id)) || {};
-  const q = String(base.quando || '');
-  const m = q.match(/^(\d+) min antes do treino$/);
   const fr = base.freq || 'Todo dia';
+  const { quando: preQ, ...resto } = pre || {};
   S.uf = { modo, id: base.id || '', item: base.item || '', tipo: base.tipo || '', marca: base.marca || '', dose: base.dose ?? '',
-    unidade: base.unidade || '', quando: m ? 'Antes do treino' : USO_QUANDO.includes(q) || !q ? q : 'Outro', quandoTxt: m || USO_QUANDO.includes(q) ? '' : q,
-    minAntes: m ? m[1] : '', hora: base.hora || '', obs: base.obs || '',
+    unidade: base.unidade || '', ...quandosDe(preQ ?? base.quando), hora: base.hora || '', obs: base.obs || '',
     freqModo: usoCada(fr) ? 'A cada N dias' : usoDias(fr).length ? 'Dias da semana' : fr === 'Dias de treino' ? fr : 'Todo dia',
     cada: usoCada(fr) || '', dias: usoDias(fr),
     comp: compDe(base.comp).length ? fmtComp(compDe(base.comp), '\n') : '', frasco: base.frasco ?? '',
     frascoDesde: modo === 'novo' || modo === 'voltar' ? '' : base.frascoDesde || '',
-    desde: modo === 'editar' ? base.desde : hoje(), ate: modo === 'editar' ? base.ate || '' : hoje(), pos: 0, de: 0, ...(pre || {}) };
+    desde: modo === 'editar' ? base.desde : hoje(), ate: modo === 'editar' ? base.ate || '' : hoje(), pos: 0, de: 0, ...resto };
   const bg = document.createElement('div');
   bg.className = 'sheet det-sheet'; bg.id = 'uso';
   bg.innerHTML = `<div class="painel" role="dialog" aria-modal="true">${usoForm()}</div>`;
@@ -3533,6 +3546,7 @@ function abrirUso(modo, id, pre) {
 function fecharUso() { document.getElementById('uso')?.remove(); }
 function redesenharUso() { const p = document.querySelector('#uso .painel'); if (p) { const t = p.scrollTop; p.innerHTML = usoForm(); p.scrollTop = t; } }
 function setUf(k, v) { S.uf[k] = S.uf[k] === v && k !== 'freqModo' ? '' : v; redesenharUso(); }
+function quandoUf(v) { const a = S.uf.quandos; S.uf.quandos = a.includes(v) ? a.filter(x => x !== v) : USO_QUANDO.filter(x => x === v || a.includes(x)); redesenharUso(); }
 function diaUf(d) { const a = S.uf.dias; S.uf.dias = a.includes(d) ? a.filter(x => x !== d) : USO_SEM.filter(x => x === d || a.includes(x)); redesenharUso(); }
 function usoForm() {
   const u = S.uf, titulo = { novo: u.de ? `Fórmula ${u.pos} de ${u.de}` : 'Adicionar', mudar: 'Mudar ' + u.item, parar: 'Parar ' + u.item, editar: 'Corrigir ' + u.item, voltar: 'Usar de novo' }[u.modo];
@@ -3556,9 +3570,11 @@ function usoForm() {
       <label class="field">Unidade<select onchange="S.uf.unidade = this.value"><option value=""></option>${USO_UNID.map(x => `<option ${u.unidade === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
     <label class="field">Composição por ${esc(u.unidade || 'unidade')} (opcional, um por linha)
       <textarea placeholder="Cafeína 150 mg&#10;Teacrine 150 mg" oninput="S.uf.comp = this.value">${esc(u.comp)}</textarea></label>
-    <div class="field">Quando${chips('quando', USO_QUANDO)}</div>
-    ${u.quando === 'Antes do treino' ? `<label class="field">Quantos minutos antes${inp('minAntes', 'Ex.: 30', 'number', 'inputmode="numeric"')}</label>` : ''}
-    ${u.quando === 'Outro' ? `<label class="field">Descreva${inp('quandoTxt', 'Ex.: em jejum, 2× ao dia')}</label>` : ''}
+    <div class="field">Quando (pode marcar mais de um: cada um é uma vez com a dose acima)
+      <div class="uso-chips">${USO_QUANDO.map(v => `<button type="button" class="chip ${u.quandos.includes(v) ? 'on' : ''}" onclick="quandoUf(${jsArg(v)})">${esc(v)}</button>`).join('')}</div>
+      ${u.quandos.length > 1 ? `<div class="small" style="margin-top:6px">${u.quandos.length}× por dia${u.freqModo === 'Todo dia' && u.quandos.some(q => /treino/.test(q)) ? ' (o do treino só nos dias de treino)' : ''}</div>` : ''}</div>
+    ${u.quandos.includes('Antes do treino') ? `<label class="field">Quantos minutos antes do treino${inp('minAntes', 'Ex.: 30', 'number', 'inputmode="numeric"')}</label>` : ''}
+    ${u.quandos.includes('Outro') ? `<label class="field">Descreva o outro momento${inp('quandoTxt', 'Ex.: em jejum')}</label>` : ''}
     <label class="field">Horário (opcional)<input type="time" value="${esc(u.hora)}" oninput="S.uf.hora = this.value"></label>
     <div class="field">Frequência${chips('freqModo', USO_FREQ)}</div>
     ${u.freqModo === 'Dias da semana' ? `<div class="uso-chips">${USO_SEM.map(d => `<button type="button" class="chip ${u.dias.includes(d) ? 'on' : ''}" onclick="diaUf('${d}')">${d}</button>`).join('')}</div>` : ''}
@@ -3575,7 +3591,8 @@ function usoForm() {
 }
 function camposUf() {
   const u = S.uf;
-  const quando = u.quando === 'Antes do treino' && num(u.minAntes) ? `${num(u.minAntes)} min antes do treino` : u.quando === 'Outro' ? u.quandoTxt.trim() : u.quando;
+  const quando = u.quandos.map(q => q === 'Antes do treino' && num(u.minAntes) ? `${num(u.minAntes)} min antes do treino`
+    : q === 'Outro' ? u.quandoTxt.trim().replace(/\s*\+\s*/g, ', ') : q).filter(Boolean).join(' + ');
   const freq = u.freqModo === 'Dias da semana' ? u.dias.join(', ') : u.freqModo === 'A cada N dias' ? `A cada ${num(u.cada)} dias` : u.freqModo;
   return { item: u.item.trim(), tipo: u.tipo, marca: u.marca.trim(), dose: u.dose, unidade: u.unidade, quando, hora: u.hora, freq, obs: u.obs.trim(),
     comp: fmtComp(compDe(u.comp)), frasco: u.frasco, frascoDesde: num(u.frasco) ? u.frascoDesde || u.desde : '' };
