@@ -707,6 +707,12 @@ body.modo-foco #toast { bottom: calc(18px + env(safe-area-inset-bottom)); } /* p
 .uso-soma div { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
 .uso-soma span { flex: 1; }
 .uso-soma small { color: var(--ink-3); font-size: 11px; }
+/* fila de envio */
+.fila-aviso { background: var(--accent-soft); border-color: transparent; color: var(--ink); font-size: 14px; cursor: pointer; }
+.fila-aviso .small { color: var(--ink-2); margin-top: 2px; }
+.fila-aviso.velho { background: var(--bad); color: #fff; } .fila-aviso.velho .small { color: #fff; }
+.fila-it { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+#grav .g-sinal.fila { background: var(--accent); }
 </style>
 </head>
 <body>
@@ -736,6 +742,118 @@ function call(fn, ...args) {
   if (FORA_GAS) return chamarApi(fn, args);
   return new Promise((ok, err) => google.script.run.withSuccessHandler(ok).withFailureHandler(err)[fn](...args));
 }
+// ---------------------------------------------------------------- fila de envio
+// Tudo o que vai para a planilha (treino concluído, suplementos) entra PRIMEIRO numa fila guardada no celular e só
+// sai dela quando a planilha responde que gravou (a resposta traz o que foi lido de volta). Sem rede, fica na fila e
+// é reenviado sozinho: ao voltar a internet, ao abrir o app, ao voltar para ele e a cada minuto. Reenviar nunca
+// duplica: o código do treino / do item é escolhido no celular e a planilha substitui a linha com o mesmo código.
+const FILA = 'fichas-fila-envio';
+const fila = () => lsGet(FILA) || [];
+const espera = ms => new Promise(ok => setTimeout(ok, ms));
+const novoId = () => Math.random().toString(36).slice(2, 10);
+const naFila = qid => fila().some(x => x.qid === qid);
+/** op = { fn, args, tipo: 'treino' | 'uso', rotulo, sid? } (sid = id do treino: um envio novo do mesmo treino substitui o antigo) */
+function porNaFila(op) {
+  const it = { ...op, qid: novoId(), em: Date.now(), tent: 0 };
+  lsSet(FILA, [...fila().filter(x => !(op.sid && x.sid === op.sid && x.qid !== (filaEnviando || {}).qid)), it]);
+  return it;
+}
+let filaPromessa = null, filaEnviando = null;
+/** Envia a fila, um de cada vez: treinos primeiro; um item que falha não segura os outros (só os suplementos
+ *  seguintes, que precisam ir em ordem). O que falhou fica para a próxima rodada. */
+function enviarFila() {
+  if (filaPromessa) return filaPromessa;
+  filaPromessa = (async () => {
+    const feitos = new Set(); let usoTravado = false;
+    for (;;) {
+      const it = filaEnviando = fila().filter(x => !feitos.has(x.qid) && !(x.tipo === 'uso' && usoTravado))
+        .sort((a, b) => (a.tipo === 'treino' ? 0 : 1) - (b.tipo === 'treino' ? 0 : 1))[0];
+      if (!it) break;
+      feitos.add(it.qid);
+      try {
+        const r = await Promise.race([call(it.fn, ...it.args), espera(40000).then(() => { throw new Error('sem resposta'); })]);
+        lsSet(FILA, fila().filter(x => x.qid !== it.qid));
+        aplicarResposta(it, r);
+        if (it.depois) toast(`☁ ${it.rotulo}: enviado à planilha`);
+      } catch (e) {
+        const l2 = fila(), x = l2.find(y => y.qid === it.qid);
+        if (x) { x.tent++; x.erro = String((e && e.message) || e || 'falhou').slice(0, 160); x.ult = Date.now(); x.depois = true; lsSet(FILA, l2); }
+        if (it.tipo === 'uso') usoTravado = true;
+      }
+    }
+  })().finally(() => { filaPromessa = null; filaEnviando = null; redesenharFila(); });
+  return filaPromessa;
+}
+/** Junta o que a planilha devolveu aos dados da tela. */
+function aplicarResposta(it, r) {
+  if (!S.d || !r) return;
+  if (it.fn === 'salvarSessao') {
+    const id = String(r.id);
+    S.d.sessoes = S.d.sessoes.filter(s => String(s.id) !== id).concat(r.sessoes || []);
+    S.d.registros = S.d.registros.filter(x => String(x.sessaoId) !== id).concat(r.registros || []);
+    if (r.ativa) S.d.fichas.forEach(f => { f.ativa = f.ficha === r.ativa; });
+  } else if (r.uso) S.d.uso = r.uso;
+  indexar(S.d);
+}
+/** O que ainda está na fila já aparece na tela (suplementos); o treino aparece no histórico quando subir. */
+function comPendentes(d) {
+  for (const it of fila()) {
+    if (it.fn === 'salvarUso') {
+      d.uso = d.uso || [];
+      for (const u of it.args[0]) { const i = d.uso.findIndex(x => String(x.id) === String(u.id)); if (i >= 0) d.uso[i] = { ...d.uso[i], ...u }; else d.uso.push({ ...u }); }
+    } else if (it.fn === 'excluirUso') d.uso = (d.uso || []).filter(x => String(x.id) !== String(it.args[0]));
+  }
+  return d;
+}
+/** Aviso "aguardando envio" (tela inicial, histórico e suplementos). */
+function avisoFila() {
+  const l = fila(); if (!l.length) return '';
+  const velho = Date.now() - Math.min(...l.map(x => x.em)) > 3 * 3600e3;
+  const temTreino = l.some(x => x.tipo === 'treino');
+  return `<div class="card fila-aviso ${velho ? 'velho' : ''}" onclick="abrirFila()">
+    <b>☁ ${l.length === 1 ? '1 envio aguardando' : l.length + ' envios aguardando'}</b> · ${esc(l.map(x => x.rotulo).join(', '))}
+    <div class="small">${filaPromessa ? 'Enviando…' : temTreino ? 'Guardado no celular. Sobe sozinho quando houver internet: não apague os dados do app.' : 'Guardado no celular; sobe sozinho.'}</div></div>`;
+}
+function redesenharFila() {
+  if (document.getElementById('fila-p')) { document.querySelector('#fila-p .painel').innerHTML = filaHtml(); }
+  const ocupado = document.querySelector('.modal-bg, .sheet, #grav') || (S.tab === 'treinar' && S.form && !S.naHome)
+    || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+  if (!ocupado && ['treinar', 'historico', 'uso'].includes(S.tab)) render();
+}
+function abrirFila() {
+  document.getElementById('fila-p')?.remove();
+  const bg = document.createElement('div');
+  bg.className = 'sheet det-sheet'; bg.id = 'fila-p';
+  bg.innerHTML = `<div class="painel" role="dialog" aria-modal="true">${filaHtml()}</div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
+  document.body.appendChild(bg);
+}
+function filaHtml() {
+  const l = fila();
+  return `<div class="grab"></div><div class="dh"><div style="flex:1"><h2>Aguardando envio</h2>
+      <div class="small muted">Guardado no celular. Sai daqui só quando a planilha confirmar que gravou.</div></div>
+    <button class="ico-btn" onclick="document.getElementById('fila-p').remove()" aria-label="Fechar">✕</button></div>
+    ${l.length ? l.map(x => `<div class="fila-it"><div style="flex:1; min-width:0"><b>${esc(x.rotulo)}</b>
+        <div class="small muted">guardado ${fmtData(isoDe(new Date(x.em)))} ${new Date(x.em).toTimeString().slice(0, 5)}${x.tent ? ` · ${plural(x.tent, 'tentativa')}` : ''}</div>
+        ${x.erro ? `<div class="small muted">último erro: ${esc(x.erro)}</div>` : ''}</div>
+        <button class="btn small ghost danger" onclick="descartarFila(${jsArg(x.qid)})">Descartar</button></div>`).join('')
+      : '<div class="empty">Tudo enviado ✔</div>'}
+    ${l.length ? `<button class="btn primary" ${filaPromessa ? 'disabled' : ''} onclick="enviarAgora()">${filaPromessa ? 'Enviando…' : 'Enviar agora'}</button>` : ''}`;
+}
+async function enviarAgora() {
+  const p = enviarFila(); redesenharFila(); await p;
+  toast(fila().length ? 'Ainda sem conexão com a planilha; tento de novo sozinho' : 'Tudo enviado ✔');
+}
+async function descartarFila(qid) {
+  const x = fila().find(y => y.qid === qid); if (!x) return;
+  if (!await confirmar(`Descartar "${x.rotulo}"? Ele ainda NÃO está na planilha e será perdido.`, { ok: 'Descartar', perigo: true })) return;
+  lsSet(FILA, fila().filter(y => y.qid !== qid));
+  redesenharFila();
+  call('getDados').then(d => { indexar(d); redesenharFila(); }).catch(() => {});
+}
+window.addEventListener('online', () => enviarFila());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && fila().length) enviarFila(); });
+setInterval(() => { if (fila().length && !document.hidden) enviarFila(); }, 60000);
 // ---------------------------------------------------------------- fora do Apps Script (app Android)
 // A página também roda no app Android (GitHub Pages dentro de um WebView). Lá não há google.script.run:
 // as mesmas funções são chamadas pela ponte do relógio, que usa este projeto como biblioteca, com a chave do app.
@@ -1105,7 +1223,7 @@ function lsSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStora
 // ====================================================================== índices
 function indexar(d) {
   if (FORA_GAS) lsSet(LS_CACHE, d); // app Android: abre na hora da próxima vez
-  S.d = d;
+  S.d = comPendentes(d);
   X.fichas = [...d.fichas].sort((a, b) => num(a.ordem) - num(b.ordem));
   X.ativa = (X.fichas.find(f => f.ativa) || {}).ficha || null;
   X.grupoDe = new Map(d.exercicios.map(e => [e.exercicio, e.grupo]));
@@ -1714,6 +1832,7 @@ function telaEscolha() {
         </select></label>
     </div>
     ${banner}
+    ${avisoFila()}
     ${avisoFrasco()}
     <div class="card" style="padding:12px">
       <div class="small muted">Esta semana · <b style="color:var(--ink)">${nSem}</b> de ${dias.length || '—'} treinos</div>
@@ -2383,10 +2502,11 @@ function telaGravando(estado, titulo, texto) {
   if (!el) { el = document.createElement('div'); el.id = 'grav'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'assertive'); document.body.appendChild(el); }
   el.dataset.estado = estado;
   const icone = estado === 'gravando' ? '<div class="g-gira" aria-hidden="true"></div>'
-    : `<div class="g-sinal ${estado}" aria-hidden="true">${estado === 'ok' ? '✓' : '!'}</div>`;
+    : `<div class="g-sinal ${estado}" aria-hidden="true">${estado === 'ok' ? '✓' : estado === 'fila' ? '☁' : '!'}</div>`;
   el.innerHTML = `<div class="g-card">${icone}<h3>${esc(titulo)}</h3>${texto ? `<p>${esc(texto)}</p>` : ''}
     ${estado === 'erro' ? `<div class="g-bts"><button class="btn primary grande" onclick="fecharGravando(); salvar(true)">Tentar de novo</button>
-      <button class="btn ghost" onclick="fecharGravando()">Voltar ao treino</button></div>` : ''}</div>`;
+      <button class="btn ghost" onclick="fecharGravando()">Voltar ao treino</button></div>` : ''}
+    ${estado === 'fila' ? `<div class="g-bts"><button class="btn primary grande" onclick="fecharGravando()">Entendi</button></div>` : ''}</div>`;
 }
 function fecharGravando() { document.getElementById('grav')?.remove(); }
 async function salvar(semPerguntar) {
@@ -2424,14 +2544,24 @@ async function salvarUmaVez(semPerguntar) {
       substituiu: i.substituiu || '', esforco: i.feito ? i.esforco || '' : '' })),
   };
   telaGravando('gravando', f.id ? 'Salvando alterações…' : 'Gravando treino…', 'Leva alguns segundos. Não feche o app.');
+  const item = porNaFila({ fn: 'salvarSessao', args: [payload, true], tipo: 'treino', sid: String(payload.id),
+    rotulo: `treino ${f.dia} de ${fmtData(f.data)}` });
+  await Promise.race([enviarFila(), espera(15000)]);
+  if (naFila(item.qid)) {
+    // não confirmou: o treino já está guardado na fila do celular e sobe sozinho; o app segue como se tivesse salvo
+    telaGravando('fila', 'Treino guardado no celular', 'A planilha não respondeu agora (sem internet?). Ele sobe sozinho quando a conexão voltar. Não apague os dados do app até ver “Tudo enviado”.');
+    if (!f.id) lsSet(ULTIMO, { idSalvo: String(payload.id), em: agora(), form: f });
+    S.form = null; S.naHome = false; lsSet(RASCUNHO, null);
+    irPara('treinar');
+    return;
+  }
   try {
-    const r = await call('salvarSessao', payload);
+    const r = { id: payload.id }; // a fila já juntou o treino confirmado aos dados
     const dur = tempos ? tempos.sessao.duracao : null;
     telaGravando('ok', f.id ? 'Alterações salvas' : 'Treino salvo',
       [dur ? fmtMin(dur) : '', `${feitos.length} de ${plural(f.itens.length, 'exercício')}`].filter(Boolean).join(' · '));
     await new Promise(ok => setTimeout(ok, 1300));
     fecharGravando();
-    indexar(r.dados);
     const prs = (X.regsPorSessao.get(String(r.id)) || []).filter(x => x.pr).length;
     // guarda o treino como estava (cronômetro e séries) para poder retomar; editar um treino antigo não guarda
     if (f.id) { const u = lsGet(ULTIMO); if (u && u.idSalvo === String(f.id)) lsSet(ULTIMO, null); }
@@ -2475,7 +2605,8 @@ async function retomarTreino(id) {
 }
 
 // ====================================================================== HISTÓRICO
-function telaHistorico() {
+function telaHistorico() { return avisoFila() + telaHistorico_(); }
+function telaHistorico_() {
   if (!X.sessoes.length) return `<h1>Histórico</h1><div class="card empty">Nenhum treino registrado ainda.<br>Vá em <b>Treinar</b> e registre o primeiro.</div>`;
   const mes = S.mes || X.sessoes[0].data.slice(0, 7);
   const [y, m] = mes.split('-').map(Number);
@@ -3458,6 +3589,7 @@ function telaUso() {
   const soma = somaComp(ativos.filter(u => u.desde <= h));
   return `<h1>Suplementos e medicações</h1>
     <p class="small muted">Cadastre uma vez: fica valendo todo dia até você mudar ou parar. O histórico de cada treino mostra o que estava em uso naquele dia.</p>
+    ${avisoFila()}
     <div class="uso-add">
       <button class="btn primary" onclick="abrirUso('novo')">+ Adicionar</button>
       <button class="btn soft" onclick="abrirColar()">📋 Colar texto da farmácia</button>
@@ -3623,6 +3755,7 @@ async function salvarUf() {
     else if (u.modo === 'mudar') lista = [{ ...base, ...campos, desde: u.desde }];
     else lista = [{ ...campos, desde: u.desde }];
   }
+  lista.forEach(x => { if (!x.id) x.id = novoId(); });
   const ok = await gravarUso('salvarUso', lista, u.modo === 'parar' ? `${base.item}: parado` : 'Salvo');
   if (ok && S.ufFila && S.ufFila.length) proximaDaFila();
 }
@@ -3632,8 +3765,13 @@ async function apagarUf() {
 }
 async function gravarUso(fn, arg, msg) {
   const p = document.querySelector('#uso .painel'); p?.classList.add('busy');
-  try { indexar(await call(fn, arg)); fecharUso(); render(); toast(msg); return true; }
-  catch (e) { erro(e); return false; } finally { p?.classList.remove('busy'); }
+  const nomes = fn === 'excluirUso' ? (usos().find(x => String(x.id) === String(arg)) || {}).item : arg.map(x => x.item).join(', ');
+  const item = porNaFila({ fn, args: [arg, true], tipo: 'uso', rotulo: (fn === 'excluirUso' ? 'apagar ' : '') + (nomes || 'suplemento') });
+  if (S.d) indexar(S.d); // já aparece na tela
+  await Promise.race([enviarFila(), espera(8000)]);
+  p?.classList.remove('busy'); fecharUso(); render();
+  toast(naFila(item.qid) ? '☁ Guardado no celular; sobe sozinho para a planilha' : msg);
+  return true;
 }
 async function tornarAtiva(ficha) {
   $('#main').classList.add('busy');
@@ -3657,6 +3795,7 @@ function abrirComDados(d) {
   const cache = FORA_GAS ? lsGet(LS_CACHE) : null;
   if (cache) { try { abrirComDados(cache); } catch (e) { console.warn(e); } }
   try {
+    if (fila().length) enviarFila();
     const d = await call('getDados');
     if (!cache) abrirComDados(d);
     else {
@@ -3664,6 +3803,7 @@ function abrirComDados(d) {
       const digitando = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       if (!digitando && !document.querySelector('.modal-bg, .sheet')) render();
     }
+    if (fila().length) enviarFila();
   } catch (e) {
     if (/Chave do app/.test(e && e.message)) { lsSet(LS_CHAVE, null); return telaChave('Chave inválida. Digite de novo.'); }
     if (cache) return toast('Sem conexão: mostrando os dados da última vez', 5000);
