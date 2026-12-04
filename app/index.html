@@ -3313,7 +3313,11 @@ function guiaHtml() {
 // "Mudar" fecha o período no dia anterior e abre outro; "Parar" põe a data de fim. Nada é apagado (só "Corrigir" → Apagar).
 // `comp` = composição POR UNIDADE da dose ('Cafeína 150 mg; Ioimbina 5 mg'); `frasco` + `frascoDesde` → previsão do fim.
 const USO_TIPOS = ['Pré-treino', 'Suplemento', 'Medicação', 'Injetável', 'Outro'];
-const USO_ICO = { 'Pré-treino': '⚡', 'Suplemento': '🥤', 'Medicação': '💊', 'Injetável': '💉', 'Outro': '•' };
+const USO_ICO = { 'Pré-treino': '⚡', 'Suplemento': '🥤', 'Medicação': '💊', 'Injetável': '💉', 'Outro': '🔹' };
+/** Ícone pelo tipo; sem tipo (ou "Outro"), adivinha pelo nome: injetável → 💉, senão suplemento 🥤. */
+const USO_INJ = /testoster|enantato|cipionato|decanoato|propionato|durateston|deposteron|hcg|insulina|ampola|injet/i;
+const usoIco = u => u.tipo === 'Injetável' || ((!u.tipo || u.tipo === 'Outro') && USO_INJ.test(sem(u.item + ' ' + (u.marca || '')))) ? '💉'
+  : USO_ICO[u.tipo] || '🥤';
 const USO_UNID = ['g', 'mg', 'mcg', 'ml', 'UI', 'scoop', 'cápsula', 'comprimido', 'gota', 'dose'];
 // "Quando" aceita vários momentos (gravados como 'Depois do treino + Lanche da tarde'); cada um é uma vez no dia com a dose
 const USO_QUANDO = ['Ao acordar', 'Com o café da manhã', 'Lanche da manhã', 'No almoço', 'Lanche da tarde', 'Antes do treino', 'Durante o treino',
@@ -3427,7 +3431,7 @@ function telaUso() {
     // fechado: nome, dose, quando e frequência (e o aviso do frasco, se perto do fim); tocar abre o resto
     return `<div class="card uso-c ${aberto ? 'aberto' : ''}">
       <div class="row uso-t" style="align-items:flex-start" onclick="S.usoAberto = S.usoAberto === ${jsArg(u.id)} ? null : ${jsArg(u.id)}; render()">
-        <span class="uso-ico">${USO_ICO[u.tipo] || '•'}</span>
+        <span class="uso-ico">${usoIco(u)}</span>
         <div style="flex:1; min-width:0">
           <h3>${esc(u.item)} ${fmtDose(u) ? `<span class="uso-dose">${esc(fmtDose(u))}</span>` : ''}</h3>
           <div class="small">${[fmtQuando(u), u.freq].filter(Boolean).map(esc).join(' · ')}${fut ? ` · começa ${fmtData(u.desde)}` : ''}</div>
@@ -3530,7 +3534,7 @@ function abrirUso(modo, id, pre) {
   const base = usos().find(u => String(u.id) === String(id)) || {};
   const fr = base.freq || 'Todo dia';
   const { quando: preQ, ...resto } = pre || {};
-  S.uf = { modo, id: base.id || '', item: base.item || '', tipo: base.tipo || '', marca: base.marca || '', dose: base.dose ?? '',
+  S.uf = { modo, id: base.id || '', item: base.item || '', tipo: base.tipo || (modo === 'novo' ? 'Suplemento' : ''), marca: base.marca || '', dose: base.dose ?? '',
     unidade: base.unidade || '', ...quandosDe(preQ ?? base.quando), hora: base.hora || '', obs: base.obs || '',
     freqModo: usoCada(fr) ? 'A cada N dias' : usoDias(fr).length ? 'Dias da semana' : fr === 'Dias de treino' ? fr : 'Todo dia',
     cada: usoCada(fr) || '', dias: usoDias(fr),
