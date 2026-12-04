@@ -697,7 +697,6 @@ body.modo-foco #toast { bottom: calc(18px + env(safe-area-inset-bottom)); } /* p
 .uso-seta { align-self: center; font-size: 18px; padding-left: 2px; }
 .uso-mais { margin: 8px 0 0 36px; display: grid; gap: 4px; }
 .uso-mais .uso-b { margin-top: 6px; }
-.uso-dia { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
 .uso-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .uso-comp { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
 .uso-comp span { font-size: 12px; background: var(--surface-2); color: var(--ink-2); border-radius: 6px; padding: 2px 7px; }
@@ -1623,14 +1622,27 @@ async function syncRelogio() {
   try {
     const f = S.form;
     const desde = f && !f.id ? (f.relogioDesde || f.inicio || 0) : Date.now();
-    // uma consulta perdida (rede caiu) não pode travar a sincronia: desiste em 15 s
+    // uma consulta perdida (rede caiu) não pode travar a sincronia: desiste em 15 s.
+    // Pedido de reserva: na academia, de vez em quando um pedido some por 15 s+ (rede do celular; o servidor responde
+    // em 2–3 s). Sem resposta em 5 s, manda outro igual (só lê os toques e regrava o mesmo estado) e fica com o
+    // primeiro que voltar. O diário vai só no primeiro; se ele falhar, volta para a fila.
     const t0 = Date.now();
-    const log = R.log.splice(0);
+    const log = R.log.splice(0), estJson = mudou ? JSON.stringify({ ...est, ts: agora() }) : null;
     let cmds;
-    try {
-      cmds = await Promise.race([call('relogioSync', mudou ? JSON.stringify({ ...est, ts: agora() }) : null, desde, log.length ? JSON.stringify(log) : null),
-        new Promise((_, falha) => setTimeout(() => falha(new Error('sem resposta')), 15000))]);
-    } catch (e) { R.log.unshift(...log); throw e; } // o diário vai na próxima
+    {
+      cmds = await new Promise((ok, falha) => {
+        let fim = false, falhas = 0, total = 1, reserva = null;
+        const pronto = (r, qual) => { if (fim) return; fim = true; clearTimeout(reserva); clearTimeout(limite);
+          if (qual === 2) logRel('reserva', { s: Math.round((Date.now() - t0) / 1000) }); ok(r); };
+        const erro = e => { if (fim) return; if (++falhas >= total && !reserva) { fim = true; clearTimeout(limite); falha(e); } };
+        const limite = setTimeout(() => { if (!fim) { fim = true; clearTimeout(reserva); falha(new Error('sem resposta')); } }, 15000);
+        const mandarReserva = () => { clearTimeout(reserva); reserva = null; if (fim) return; total++;
+          call('relogioSync', estJson, desde, null).then(r => pronto(r, 2), erro); };
+        call('relogioSync', estJson, desde, log.length ? JSON.stringify(log) : null)
+          .then(r => pronto(r, 1), e => { R.log.unshift(...log); if (reserva) mandarReserva(); erro(e); });
+        reserva = setTimeout(mandarReserva, 5000);
+      });
+    }
     // ficou sem ler os toques (app em segundo plano / sem rede): registra uma vez, quando volta a ler
     if (R.ultOk && t0 - R.ultOk > 15000) logRel('volta', { semLer: Math.round((t0 - R.ultOk) / 1000) });
     R.ultOk = Date.now(); R.falhando = false;
@@ -2066,17 +2078,22 @@ function repsDaFicha(it) {
   return l.length > 1 && l.every(x => x > 0) ? { lista: l } : {};
 }
 const feitasN = it => (it.serT || []).filter(x => x.fim != null).length;
-/** Uma linha por série (a da ficha ou mais, se fez mais); linhas novas: a mesma série da última vez, senão a de cima, senão a ficha. */
+/** Uma linha por série (a da ficha ou mais, se fez mais); linhas novas: kg = a maior da última vez (pirâmide: a mesma série),
+ *  reps = a mesma série da última vez, senão a de cima, senão a ficha. */
 function planoDe(it) {
   if (!Array.isArray(it.plan)) it.plan = [];
   const ult = ultimoReg(it.exercicio, S.form && S.form.idSalvo), ant = ult ? (ult.kr || []) : [], rf = repsDaFicha(it);
   const linhas = Math.max(num(it.seriesTotal) || 0, (it.serT || []).length, 1);
   const np = rf.partes ? rf.partes.length - 1 : 0; // partes depois da 1ª (drop, 2ª pegada…)
   const vazio = v => v == null ? '' : v;
+  // Carga de partida = a maior da última vez, em TODAS as séries (subiu a carga no meio do exercício → começa
+  // já nela). Exceção: ficha em pirâmide ("12, 10, 8"), onde cada série tem a sua carga → série por série.
+  const kgsAnt = ant.map(a => num((a || {}).kg)).filter(x => x != null && x > 0);
+  const kgBase = !rf.lista && kgsAnt.length ? Math.max(...kgsAnt) : null;
   for (let k = 0; k < linhas; k++) {
     const a = ant[k] || {}, de = it.plan[k - 1];
     if (k >= it.plan.length) {
-      const kg = a.kg != null ? a.kg : de ? de.kg : num(it.carga);
+      const kg = kgBase != null ? kgBase : a.kg != null ? a.kg : de ? de.kg : num(it.carga);
       const reps = a.reps != null ? a.reps : rf.partes ? rf.partes[0] : rf.lista ? rf.lista[k] : rf.todas;
       it.plan.push({ kg: vazio(kg), reps: vazio(reps) });
     }
@@ -2762,8 +2779,6 @@ function cardSessao(s) {
     </div>
     ${aberta ? `
       ${s.duracao ? `<div style="margin-top:10px"><div class="small"><b>⏱ ${fmtMin(s.duracao)}</b>${s.inicio ? ` · ${esc(s.inicio)}–${esc(s.fim)}` : ''}${s.fcMed ? ` · ♥ média ${s.fcMed} · pico ${s.fcMax}` : ''}</div>${barraTempos(s)}</div>` : ''}
-      ${usoNoDia(s.data).length ? `<div class="uso-dia">💊 Em uso: ${usoNoDia(s.data).map(u => `${usoCurto(u)}${u.quando ? ` <span class="muted">(${esc(u.quando)})</span>` : ''}`).join(' · ')}
-        ${somaComp(usoNoDia(s.data)).length ? `<div class="small muted">No dia: ${esc(somaComp(usoNoDia(s.data)).map(c => c.nome + (c.qtd != null ? ' ' + fmtNum(c.qtd) + ' ' + c.un : '')).join(' · '))}</div>` : ''}</div>` : ''}
       ${graficoFc(s, regs)}
       <table class="t" style="margin-top:10px">
         <tr><th>Exercício</th><th class="num">Carga</th><th class="num">vs. anterior</th></tr>
