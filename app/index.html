@@ -3454,15 +3454,23 @@ function telaUso() {
  */
 function lerFarmacia(txt) {
   const t = String(txt || '').replace(/\r/g, '');
-  const pedacos = /f[oó]rmula/i.test(t) ? t.replace(/\s*\n\s*/g, ' ').split(/(?=f[oó]rmula\b)/i) : t.split(/\n+/);
+  const UNID = /^(.*?\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ug|g|ui|iu|ml)\b\.?)/i;
+  const pedacos = /f[oó]rmula/i.test(t) ? t.split(/(?=f[oó]rmula\b)/i) : t.split(/\n+/);
   return pedacos.map(p => p.trim()).filter(p => /[;|]/.test(p) || /\d\s*(mg|mcg|ui|g)\b/i.test(p)).map(p => {
-    const i = p.indexOf('|'), cab = i >= 0 ? p.slice(0, i) : '', corpo = i >= 0 ? p.slice(i + 1) : p;
-    const comp = compDe(corpo);
+    const i = p.indexOf('|'), cab = (i >= 0 ? p.slice(0, i) : '').replace(/\s+/g, ' '), corpo = i >= 0 ? p.slice(i + 1) : p;
+    // componentes separados por ";". O último termina na sua unidade (ou no fim da linha): o que vem depois
+    // (valor, total, assinatura, a próxima linha "ORC:…") não é da fórmula.
+    const partes = corpo.split(';'), ult = partes.pop(), ultL = ult.replace(/\s+/g, ' ').trim();
+    const m = ultL.match(UNID), fim = m ? m[1] : ult.trim().split('\n')[0];
+    const resto = m ? ultL.slice(m[1].length) : '';
+    const comp = compDe([...partes.map(x => x.replace(/\s+/g, ' ')), fim].join(';'));
+    const valor = resto.match(/R\$\s*:?\s*(\d+(?:\.\d{3})*,\d{2})/);
     const fr = cab.match(/(\d+)\s*(caps?|cps|c[aá]psulas?|comp|comprimidos?|sach[eê]s?|doses?)\b/i);
     const unidade = /comp/i.test(cab) ? 'comprimido' : /sach/i.test(cab) ? 'dose' : /c[aá]ps|cap\b|cps/i.test(cab) || /manipulad/i.test(cab) ? 'cápsula' : '';
     const estim = comp.some(c => USO_ESTIM.test(sem(c.nome)));
     return { tipo: estim ? 'Pré-treino' : 'Suplemento', dose: '1', unidade, comp: fmtComp(comp, '\n'),
       frasco: fr ? fr[1] : '', marca: /manipulad/i.test(cab) ? 'Fórmula manipulada' : '',
+      obs: valor ? `Frasco R$ ${valor[1]}` : '',
       quando: estim ? 'Antes do treino' : '', freqModo: estim ? 'Dias de treino' : 'Todo dia' };
   }).filter(x => x.comp);
 }
