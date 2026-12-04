@@ -693,6 +693,10 @@ body.modo-foco #toast { bottom: calc(18px + env(safe-area-inset-bottom)); } /* p
   color: var(--ink); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 15px; }
 #uso select { min-height: 40px; }
 #uso .painel.busy { opacity: .6; pointer-events: none; }
+.uso-t { cursor: pointer; gap: 8px; }
+.uso-seta { align-self: center; font-size: 18px; padding-left: 2px; }
+.uso-mais { margin: 8px 0 0 36px; display: grid; gap: 4px; }
+.uso-mais .uso-b { margin-top: 6px; }
 .uso-dia { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
 .uso-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .uso-comp { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
@@ -3308,8 +3312,8 @@ function guiaHtml() {
 // Cada linha da aba "Suplementos e medicações" é um período: vale de `desde` até `ate` (vazio = ainda em uso).
 // "Mudar" fecha o período no dia anterior e abre outro; "Parar" põe a data de fim. Nada é apagado (só "Corrigir" → Apagar).
 // `comp` = composição POR UNIDADE da dose ('Cafeína 150 mg; Ioimbina 5 mg'); `frasco` + `frascoDesde` → previsão do fim.
-const USO_TIPOS = ['Pré-treino', 'Suplemento', 'Medicação', 'Outro'];
-const USO_ICO = { 'Pré-treino': '⚡', 'Suplemento': '🥤', 'Medicação': '💊', 'Outro': '•' };
+const USO_TIPOS = ['Pré-treino', 'Suplemento', 'Medicação', 'Injetável', 'Outro'];
+const USO_ICO = { 'Pré-treino': '⚡', 'Suplemento': '🥤', 'Medicação': '💊', 'Injetável': '💉', 'Outro': '•' };
 const USO_UNID = ['g', 'mg', 'mcg', 'ml', 'UI', 'scoop', 'cápsula', 'comprimido', 'gota', 'dose'];
 const USO_QUANDO = ['Antes do treino', 'Durante o treino', 'Depois do treino', 'Ao acordar', 'Com o café da manhã', 'No almoço', 'No jantar', 'Antes de dormir', 'Outro'];
 const USO_FREQ = ['Todo dia', 'Dias de treino', 'Dias da semana', 'A cada N dias'];
@@ -3404,28 +3408,33 @@ function telaUso() {
   ativos.sort((a, b) => ord(a) - ord(b) || a.item.localeCompare(b.item));
   const card = u => {
     const fut = u.desde > h, n = diasEntre(u.desde, h) + 1, cs = compDe(u.comp), ff = fimFrasco(u);
-    const perto = ff && diasEntre(h, ff) <= 7;
-    return `<div class="card uso-c">
-      <div class="row" style="align-items:flex-start">
+    const perto = ff && diasEntre(h, ff) <= 7, aberto = S.usoAberto === u.id;
+    // fechado: nome, dose, quando e frequência (e o aviso do frasco, se perto do fim); tocar abre o resto
+    return `<div class="card uso-c ${aberto ? 'aberto' : ''}">
+      <div class="row uso-t" style="align-items:flex-start" onclick="S.usoAberto = S.usoAberto === ${jsArg(u.id)} ? null : ${jsArg(u.id)}; render()">
         <span class="uso-ico">${USO_ICO[u.tipo] || '•'}</span>
         <div style="flex:1; min-width:0">
           <h3>${esc(u.item)} ${fmtDose(u) ? `<span class="uso-dose">${esc(fmtDose(u))}</span>` : ''}</h3>
-          ${u.marca ? `<div class="small muted">${esc(u.marca)}</div>` : ''}
-          <div class="small">${[fmtQuando(u), u.freq].filter(Boolean).map(esc).join(' · ')}</div>
-          ${cs.length ? `<div class="uso-comp">${cs.map(c => `<span>${esc(fmtComp([c]))}</span>`).join('')}</div>` : ''}
-          ${u.obs ? `<div class="small muted">📝 ${esc(u.obs)}</div>` : ''}
-          <div class="small muted">${fut ? `começa ${fmtData(u.desde)}` : `desde ${fmtData(u.desde, true)}${u.ate ? ` até ${fmtData(u.ate)}` : ''} · ${plural(n, 'dia')}`}</div>
-          ${ff ? `<div class="small ${perto ? 'uso-perto' : 'muted'}">🧴 frasco de ${fmtNum(u.frasco)} aberto ${fmtData(u.frascoDesde)} · ${esc(txtFrasco(u))}</div>` : ''}
+          <div class="small">${[fmtQuando(u), u.freq].filter(Boolean).map(esc).join(' · ')}${fut ? ` · começa ${fmtData(u.desde)}` : ''}</div>
+          ${!aberto && cs.length ? `<div class="small muted">Fórmula · ${plural(cs.length, 'componente')}</div>` : ''}
+          ${!aberto && perto ? `<div class="small uso-perto">🧴 ${esc(txtFrasco(u))}</div>` : ''}
         </div>
         ${u.tipo ? `<span class="badge">${esc(u.tipo)}</span>` : ''}
+        <span class="muted uso-seta">${aberto ? '▾' : '▸'}</span>
       </div>
+      ${aberto ? `<div class="uso-mais">
+        ${u.marca ? `<div class="small muted">${esc(u.marca)}</div>` : ''}
+        ${cs.length ? `<div class="uso-comp">${cs.map(c => `<span>${esc(fmtComp([c]))}</span>`).join('')}</div>` : ''}
+        ${u.obs ? `<div class="small muted">📝 ${esc(u.obs)}</div>` : ''}
+        ${fut ? '' : `<div class="small muted">desde ${fmtData(u.desde, true)}${u.ate ? ` até ${fmtData(u.ate)}` : ''} · ${plural(n, 'dia')}</div>`}
+        ${ff ? `<div class="small ${perto ? 'uso-perto' : 'muted'}">🧴 frasco de ${fmtNum(u.frasco)} aberto ${fmtData(u.frascoDesde)} · ${esc(txtFrasco(u))}</div>` : ''}
       <div class="row uso-b">
         <button class="btn small" onclick="abrirUso('mudar', ${jsArg(u.id)})">Mudar</button>
         <button class="btn small" onclick="abrirUso('parar', ${jsArg(u.id)})">Parar</button>
         ${ff ? `<button class="btn small ${perto ? 'soft' : ''}" onclick="frascoNovo(${jsArg(u.id)})">Frasco novo</button>` : ''}
         <span class="spacer"></span>
         <button class="btn small ghost" onclick="abrirUso('editar', ${jsArg(u.id)})">Corrigir</button>
-      </div></div>`;
+      </div></div>` : ''}</div>`;
   };
   const soma = somaComp(ativos.filter(u => u.desde <= h));
   return `<h1>Suplementos e medicações</h1>
@@ -3435,10 +3444,13 @@ function telaUso() {
       <button class="btn soft" onclick="abrirColar()">📋 Colar texto da farmácia</button>
     </div>
     ${avisoFrasco()}
-    ${soma.length ? `<div class="card"><div class="small muted" style="margin-bottom:6px">Total por dia (num dia de treino, com tudo que está em uso)</div>
-      <div class="uso-soma">${soma.map(c => `<div><span>${esc(c.nome)}</span><b>${c.qtd != null ? fmtNum(c.qtd) + ' ' + esc(c.un) : '—'}</b>${c.n > 1 ? `<small>${c.n} fontes</small>` : ''}</div>`).join('')}</div></div>` : ''}
     ${ativos.length ? `<h2 class="uso-h">Em uso · ${ativos.length}</h2>${ativos.map(card).join('')}`
       : `<div class="card empty">Nada cadastrado ainda.<br><span class="small">Pré-treino, creatina, whey, medicação, fórmula manipulada… com dose, horário e marca.</span></div>`}
+    ${soma.length ? `<div class="card uso-c ${S.usoSoma ? 'aberto' : ''}">
+      <div class="row uso-t" onclick="S.usoSoma = !S.usoSoma; render()"><span class="uso-ico">Σ</span>
+        <div style="flex:1"><h3>Total por dia</h3><div class="small muted">${plural(soma.length, 'componente')} somando tudo em uso, num dia de treino</div></div>
+        <span class="muted uso-seta">${S.usoSoma ? '▾' : '▸'}</span></div>
+      ${S.usoSoma ? `<div class="uso-soma uso-mais">${soma.map(c => `<div><span>${esc(c.nome)}</span><b>${c.qtd != null ? fmtNum(c.qtd) + ' ' + esc(c.un) : '—'}</b>${c.n > 1 ? `<small>${c.n} fontes</small>` : ''}</div>`).join('')}</div>` : ''}</div>` : ''}
     ${passados.length ? `<h2 class="uso-h">Histórico</h2><div class="card">${passados.map(u => `
       <div class="uso-p"><div style="flex:1; min-width:0"><b>${usoCurto(u)}</b>${u.marca ? ` <span class="small muted">${esc(u.marca)}</span>` : ''}
         <div class="small muted">${fmtData(u.desde, true)} → ${fmtData(u.ate, true)} · ${plural(diasEntre(u.desde, u.ate) + 1, 'dia')}${fmtQuando(u) ? ' · ' + esc(fmtQuando(u)) : ''}</div>
