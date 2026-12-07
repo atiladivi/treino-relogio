@@ -394,12 +394,17 @@ button.ach-li { cursor: pointer; }
 .esf-op.facil { background: var(--good-soft); } .esf-op.facil b, .esf-op.facil em { color: var(--good); }
 .esf-op.ponto { background: var(--accent-soft); } .esf-op.ponto b, .esf-op.ponto em { color: var(--accent); }
 .esf-op.limite { background: var(--gold-soft); } .esf-op.limite b, .esf-op.limite em { color: var(--gold); }
+.esf-rev { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow-y: auto; }
+.esf-rl { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.esf-rn { font-size: 14px; font-weight: 600; }
+.esf-rl .esf-bs button.on { outline: 2px solid currentColor; outline-offset: -2px; }
+.esf-rl.tem .esf-bs button:not(.on) { opacity: .4; }
 .esf-in { border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--ink-2); }
 .esf-in > div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .esf-in b { color: var(--ink); }
-.esf-in .esf-bs { display: flex; gap: 6px; }
-.esf-in .esf-bs button { flex: 1; height: 34px; border: 0; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; }
-.esf-in .facil { background: var(--good-soft); color: var(--good); } .esf-in .ponto { background: var(--accent-soft); color: var(--accent); }
-.esf-in .limite { background: var(--gold-soft); color: var(--gold); } .esf-in .esf-bs .x { flex: none; width: 34px; background: var(--surface-2); color: var(--ink-3); }
+:is(.esf-in, .esf-rl) .esf-bs { display: flex; gap: 6px; }
+:is(.esf-in, .esf-rl) .esf-bs button { flex: 1; height: 34px; border: 0; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; }
+:is(.esf-in, .esf-rl) .facil { background: var(--good-soft); color: var(--good); } :is(.esf-in, .esf-rl) .ponto { background: var(--accent-soft); color: var(--accent); }
+:is(.esf-in, .esf-rl) .limite { background: var(--gold-soft); color: var(--gold); } .esf-in .esf-bs .x { flex: none; width: 34px; background: var(--surface-2); color: var(--ink-3); }
 
 /* fichas */
 .ficha-dia { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
@@ -2544,20 +2549,22 @@ async function salvarUmaVez(semPerguntar) {
     const msg = !feitos.length ? 'Nenhum exercício marcado como feito. Concluir o treino mesmo assim?'
       : faltam ? `Faltam ${faltam} de ${f.itens.length} exercícios. Concluir o treino?` : 'Concluir o treino?';
     if (!await confirmar(msg, { ok: 'Concluir', cancelar: 'Continuar treinando' })) return;
+    if (comTempo()) await revisarEsforco(f);
   }
   // código do treino escolhido aqui: se a gravação for enviada de novo, substitui a anterior em vez de duplicar
   if (!f.id && !f.idSalvo && !f.idNovo) { f.idNovo = Math.random().toString(36).slice(2, 10); salvarRascunho(); }
   document.querySelectorAll('#btn-salvar, #dock .btn').forEach(b => { b.disabled = true; });
   const btn = $('#btn-salvar'); if (btn) { btn.textContent = f.id ? 'Salvando…' : 'Concluindo…'; }
   const tempos = comTempo() ? calcTempos(f) : null;
-  // carga e reps de cada série feita (no modo edição, as que já estavam gravadas)
+  // carga e reps de cada série feita (no modo edição, as que já estavam gravadas). Vale também para exercício
+  // pela metade (treino concluído no meio dele): guarda as séries feitas; a carga fica vazia (não conta como feito)
   const kr = i => { const n = (i.serT || []).length || (f.id ? (i.plan || []).length : 0); if (n) syncCarga(i); return n ? planoDe(i).slice(0, n) : []; };
   const krs = f.itens.map(kr);
   const payload = {
     id: f.id || f.idSalvo || f.idNovo || null, data: f.data, ficha: f.ficha, dia: f.dia, foco: f.foco, obs: f.obs,
     tempo: tempos ? tempos.sessao : (f.tempoFixo || null),
     itens: f.itens.map((i, n) => ({ tempo: tempos ? tempos.itens[n] : (i.tempoFixo || null), ordem: n + 1, exercicio: i.exercicio, grupo: i.grupo, carga: i.feito ? num(i.carga) : null, feito: i.feito, obs: i.obs, ajuste: i.ajuste,
-      drops: (i.drops || []).map(num).filter(x => x != null && x > 0), inclinacao: i.inclinacao || '', seriesKR: i.feito ? krs[n] : [],
+      drops: (i.drops || []).map(num).filter(x => x != null && x > 0), inclinacao: i.inclinacao || '', seriesKR: krs[n],
       substituiu: i.substituiu || '', esforco: i.feito ? i.esforco || '' : '' })),
   };
   telaGravando('gravando', f.id ? 'Salvando alterações…' : 'Gravando treino…', 'Leva alguns segundos. Não feche o app.');
@@ -3310,6 +3317,34 @@ function marcarEsforco(i, v) {
   if (it) { it.esforco = v; salvarRascunho(); toast(`${it.exercicio}: ${ESF[v]}`); }
   fecharEsforco();
   if (S.esfPend != null) { S.esfPend = null; redesenharCard(); }
+}
+/** Ao concluir o treino: os exercícios feitos sem resposta de esforço, todos numa tela só (concluídos pelo relógio,
+ *  a pergunta ficava no celular e passava despercebida). Responder é opcional: "Concluir" grava com o que tiver. */
+function revisarEsforco(f) {
+  const its = f.itens.map((it, i) => ({ it, i })).filter(x => x.it.feito && !x.it.esforco);
+  if (!its.length) return Promise.resolve();
+  return new Promise(fim => {
+    const bg = document.createElement('div');
+    bg.className = 'sheet'; bg.id = 'esf-rev';
+    const linha = ({ it, i }) => `<div class="esf-rl" data-i="${i}"><div class="esf-rn">${esc(it.exercicio)}</div>
+      <div class="esf-bs">${Object.keys(ESF).map(v => `<button class="${v}" data-v="${v}">${v === 'facil' ? 'Fácil' : v === 'ponto' ? 'No ponto' : 'No limite'}</button>`).join('')}</div></div>`;
+    bg.innerHTML = `<div class="painel esf" role="dialog" aria-modal="true" aria-label="Como foi a última série de cada exercício">
+      <div class="esf-q">Como foi a última série?</div>
+      <div class="small muted">Fácil = sobrariam 3+ reps · No ponto = 1 ou 2 · No limite = nenhuma</div>
+      <div class="esf-rev">${its.map(linha).join('')}</div>
+      <button class="btn primary grande" data-ok>Concluir treino</button></div>`;
+    bg.addEventListener('click', e => {
+      const b = e.target.closest('button[data-v]');
+      if (b) {
+        const l = b.closest('.esf-rl'), it = f.itens[+l.dataset.i];
+        it.esforco = it.esforco === b.dataset.v ? '' : b.dataset.v; // tocar de novo desmarca
+        l.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === it.esforco)); l.classList.toggle('tem', !!it.esforco);
+        salvarRascunho(); return;
+      }
+      if (e.target.closest('[data-ok]')) { bg.remove(); fim(); }
+    });
+    document.body.appendChild(bg);
+  });
 }
 /** Pergunta do esforço dentro da tela do exercício (exercício concluído pelo relógio). */
 function esforcoInline() {
