@@ -122,12 +122,43 @@ object Sincronia {
     private var ultAmostra = 0L
     private val envioFc = Executors.newSingleThreadExecutor()
 
-    @Synchronized fun novaFc(bpm: Int) {
-        val agora = System.currentTimeMillis()
-        fc = bpm; fcEm = agora
-        if (agora - ultAmostra >= 5000) {
-            ultAmostra = agora
-            amostras.add(longArrayOf(agora / 1000, bpm.toLong()))
+    /**
+     * Diário da qualidade do sinal: "segundos:código:valor", ainda não entregue à ponte.
+     * Leitura (valor = bpm): H alta, M média, L baixa, U não informada, R não confiável, C sem contato, Z sem batimento.
+     * Sensor: V disponível, A procurando, O fora do pulso, X indisponível, D outro, S mais de 10 s sem entregar nada,
+     * B leituras atrasadas entregues juntas (valor = quantas).
+     */
+    private val qualidade = ArrayList<String>()
+    private var ultQual = ""
+    private var ultQualEm = 0L
+
+    private fun anotarFc(cod: String, valor: Int, t: Long) {
+        qualidade.add("${t / 1000}:$cod:$valor")
+        if (qualidade.size > 1000) qualidade.removeAt(0)
+    }
+
+    /** Só anota quando a qualidade muda (no máximo 1 a cada 5 s); se for ruim, repete a cada 30 s. */
+    private fun qualidadeFc(cod: String, valor: Int, t: Long) {
+        val ruim = cod in "RCZS"
+        val espera = if (cod != ultQual) 5000L else if (ruim) 30000L else return
+        if (t - ultQualEm < espera) return
+        ultQual = cod; ultQualEm = t
+        anotarFc(cod, valor, t)
+    }
+
+    @Synchronized fun sensorFc(cod: String, valor: Int = 0) = anotarFc(cod, valor, System.currentTimeMillis())
+
+    @Synchronized fun semDadoFc(agora: Long) = qualidadeFc("S", 0, agora)
+
+    /** Leitura do sensor feita em t. As não confiáveis ou sem contato ficam só no diário da qualidade. */
+    @Synchronized fun novaFc(bpm: Int, qual: String, t: Long) {
+        val cod = if (bpm <= 20) "Z" else qual
+        qualidadeFc(cod, bpm, t)
+        if (cod in "RCZ") return
+        fc = bpm; fcEm = t
+        if (t - ultAmostra >= 5000) {
+            ultAmostra = t
+            amostras.add(longArrayOf(t / 1000, bpm.toLong()))
             if (amostras.size > 720) amostras.removeAt(0) // sem rede por 1 h: fica só a última hora
         }
     }
@@ -136,10 +167,11 @@ object Sincronia {
     fun enviarFc() = envioFc.execute {
         if (chave.isEmpty()) return@execute
         val lote = synchronized(this) { amostras.take(60) }
-        if (lote.isEmpty()) return@execute
+        val qs = synchronized(this) { qualidade.take(60) }
+        if (lote.isEmpty() && qs.isEmpty()) return@execute
         try {
-            pedir(mapOf("api" to "fc", "k" to chave, "a" to lote.joinToString(",") { "${it[0]}:${it[1]}" }))
-            synchronized(this) { amostras.removeAll(lote.toSet()) }
+            pedir(mapOf("api" to "fc", "k" to chave, "a" to lote.joinToString(",") { "${it[0]}:${it[1]}" }, "q" to qs.joinToString(",")))
+            synchronized(this) { amostras.removeAll(lote.toSet()); qualidade.removeAll(qs.toSet()) }
         } catch (e: Exception) {}
     }
 

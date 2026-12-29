@@ -16,6 +16,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
@@ -28,7 +29,9 @@ import androidx.health.services.client.MeasureCallback
 import androidx.health.services.client.data.Availability
 import androidx.health.services.client.data.DataPointContainer
 import androidx.health.services.client.data.DataType
+import androidx.health.services.client.data.DataTypeAvailability
 import androidx.health.services.client.data.DeltaDataType
+import androidx.health.services.client.data.HeartRateAccuracy
 import kotlin.math.roundToInt
 
 /**
@@ -65,6 +68,7 @@ class RelogioService : Service() {
             if (treino || Sincronia.visivel) ultimoAtivo = agora
             processadorLigado(treino)
             batimentos(treino)
+            vigiarFc(agora)
             if (treino && agora - ultimoEnvioFc >= 15000) { ultimoEnvioFc = agora; Sincronia.enviarFc() }
             if (agora - ultimoAtivo > 10 * 60000L) { stopSelf(); return }
             h.postDelayed(this, 500)
@@ -120,11 +124,43 @@ class RelogioService : Service() {
     private var comSaude = false   // o serviço já declarou o tipo "saúde" (exigido para ler o sensor em segundo plano)
     private val medida by lazy { HealthServices.getClient(this).measureClient }
     private val cbFc = object : MeasureCallback {
-        override fun onAvailabilityChanged(dataType: DeltaDataType<*, *>, availability: Availability) {}
-        override fun onDataReceived(data: DataPointContainer) {
-            val v = data.getData(DataType.HEART_RATE_BPM).lastOrNull()?.value ?: return
-            if (v > 20) Sincronia.novaFc(v.roundToInt())
+        override fun onAvailabilityChanged(dataType: DeltaDataType<*, *>, availability: Availability) {
+            Sincronia.sensorFc(when (availability) {
+                DataTypeAvailability.AVAILABLE -> "V"
+                DataTypeAvailability.ACQUIRING -> "A"
+                DataTypeAvailability.UNAVAILABLE_DEVICE_OFF_BODY -> "O"
+                DataTypeAvailability.UNAVAILABLE -> "X"
+                else -> "D"
+            })
         }
+        override fun onDataReceived(data: DataPointContainer) {
+            val pontos = data.getData(DataType.HEART_RATE_BPM)
+            if (pontos.isEmpty()) return
+            val agora = System.currentTimeMillis()
+            ultimoDadoFc = agora
+            // o sensor pode entregar várias leituras de uma vez: cada uma vale na hora em que foi medida
+            val leituras = pontos.map { p ->
+                val idade = SystemClock.elapsedRealtime() - p.timeDurationFromBoot.toMillis()
+                val t = if (idade in 0..(10 * 60000L)) agora - idade else agora
+                val q = when ((p.accuracy as? HeartRateAccuracy)?.sensorStatus) {
+                    HeartRateAccuracy.SensorStatus.ACCURACY_HIGH -> "H"
+                    HeartRateAccuracy.SensorStatus.ACCURACY_MEDIUM -> "M"
+                    HeartRateAccuracy.SensorStatus.ACCURACY_LOW -> "L"
+                    HeartRateAccuracy.SensorStatus.UNRELIABLE -> "R"
+                    HeartRateAccuracy.SensorStatus.NO_CONTACT -> "C"
+                    else -> "U"
+                }
+                Triple(t, p.value.roundToInt(), q)
+            }.sortedBy { it.first }
+            if (agora - leituras.first().first > 10000) Sincronia.sensorFc("B", leituras.size)
+            leituras.forEach { (t, bpm, q) -> Sincronia.novaFc(bpm, q, t) }
+        }
+    }
+    private var ultimoDadoFc = 0L
+
+    /** Mais de 10 s sem o sensor entregar nada: fica no diário da qualidade (repete a cada 30 s). */
+    private fun vigiarFc(agora: Long) {
+        if (medindo && agora - ultimoDadoFc > 10000) Sincronia.semDadoFc(agora)
     }
 
     private fun batimentos(treino: Boolean) {
@@ -135,7 +171,7 @@ class RelogioService : Service() {
         }
         val quer = treino && pode
         if (quer && !medindo) {
-            try { medida.registerMeasureCallback(DataType.HEART_RATE_BPM, cbFc); medindo = true } catch (e: Exception) {}
+            try { ultimoDadoFc = System.currentTimeMillis(); medida.registerMeasureCallback(DataType.HEART_RATE_BPM, cbFc); medindo = true } catch (e: Exception) {}
         } else if (!quer && medindo) {
             try { medida.unregisterMeasureCallbackAsync(DataType.HEART_RATE_BPM, cbFc) } catch (e: Exception) {}
             medindo = false
